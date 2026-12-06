@@ -703,7 +703,6 @@
         <div class="stat"><span class="stat-label">想試</span><span class="stat-num">—</span></div>
         <div class="stat"><span class="stat-label">已嘗試</span><span class="stat-num">—</span></div>
       </div>
-      <button type="button" class="lock-btn" id="lockBtn" hidden>鎖定</button>
     </div>
   </header>
 
@@ -745,43 +744,6 @@
     </div>
   </main>
 
-  <div class="sheet-backdrop" id="editOverlay" hidden>
-    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="editTitle">
-      <div class="sheet-handle" aria-hidden="true"></div>
-      <h3 id="editTitle">編輯狀態</h3>
-      <p class="sheet-item-title" id="editItemTitle"></p>
-      <div class="lbl">狀態</div>
-      <div class="edit-statuses" id="editStatuses">
-        <button type="button" class="pill" data-edit-status="想試"><span class="dot"></span>想試</button>
-        <button type="button" class="pill" data-edit-status="試過了"><span class="dot"></span>試過了</button>
-        <button type="button" class="pill" data-edit-status="已用在工作"><span class="dot"></span>已用在工作</button>
-        <button type="button" class="pill" data-edit-status="不適合"><span class="dot"></span>不適合</button>
-      </div>
-      <button type="button" class="archive-btn" id="archiveBtn">封存</button>
-      <div class="lbl">心得筆記</div>
-      <textarea id="editNote" rows="4" placeholder="寫下你試過之後的心得…"></textarea>
-      <div class="sheet-error" id="editError" hidden></div>
-      <div class="sheet-actions">
-        <button type="button" class="btn-ghost" id="editCancel">取消</button>
-        <button type="button" class="btn-primary" id="editSave">儲存</button>
-      </div>
-    </div>
-  </div>
-
-  <div class="sheet-backdrop" id="pwOverlay" hidden>
-    <div class="sheet sheet-sm" role="dialog" aria-modal="true" aria-labelledby="pwTitle">
-      <div class="sheet-handle" aria-hidden="true"></div>
-      <h3 id="pwTitle">輸入密碼</h3>
-      <p class="sheet-hint">只有你能修改知識庫，輸入一次後這個裝置會記住。</p>
-      <input id="pwInput" type="password" autocomplete="current-password" placeholder="密碼">
-      <div class="sheet-error" id="pwError" hidden></div>
-      <div class="sheet-actions">
-        <button type="button" class="btn-ghost" id="pwCancel">取消</button>
-        <button type="button" class="btn-primary" id="pwOk">確認</button>
-      </div>
-    </div>
-  </div>
-
   <div class="toast" id="toast" hidden role="status" aria-live="polite"></div>
 
   <script>
@@ -790,11 +752,7 @@
     let filterUse = '';
     let filterStatus = '';
     let showArchived = false;
-    let editIndex = -1;
-    let pendingStatus = '';
-    let pwResolver = null;
     let toastTimer = 0;
-    const PW_KEY = 'kbEditPw';
     const STATUS_OPTS = ['想試', '試過了', '已用在工作', '不適合'];
 
     const $ = (id) => document.getElementById(id);
@@ -879,7 +837,7 @@
         </div>` : ''}
         <div class="card-actions">
           ${extra ? `<button type="button" class="toggle" data-toggle="${i}" aria-expanded="false">展開</button>` : '<span></span>'}
-          <button type="button" class="edit-btn" data-edit="${i}">編輯</button>
+          <span></span>
         </div>
       </article>`;
     }
@@ -912,14 +870,14 @@
       $('list').innerHTML = rows.map((r) => cardHtml(r, DATA.indexOf(r))).join('');
     }
 
-    const API_URL = 'https://script.google.com/macros/s/AKfycbzuutoTIaHlChYmNWFe9umWDLTpmaH73_G5XtO_2do-ijJLfF721Ut55hXHzeWklYWcVQ/exec';
+    const DATA_URL = 'data.json'; // 資料來源：Notion 總部 AI 知識庫，由阿鵝同步產生 data.json（路線 1）
 
     function loadData() {
       $('list').innerHTML = `<div class="skeletons" id="skeletons">
         <div class="skel"><div class="skel-bar"></div><div class="skel-line w95"></div><div class="skel-line w80"></div><div class="skel-line w60"></div></div>
         <div class="skel"><div class="skel-bar"></div><div class="skel-line w95"></div><div class="skel-line w80"></div><div class="skel-line w60"></div></div>
       </div>`;
-      fetch(API_URL + '?format=json', { redirect: 'follow' })
+      fetch(DATA_URL, { cache: 'no-cache' })
         .then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
         .then((d) => {
           DATA = Array.isArray(d) ? d : [];
@@ -975,11 +933,6 @@
         toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
         return;
       }
-      const editBtn = e.target.closest('[data-edit]');
-      if (editBtn) {
-        openEditor(Number(editBtn.getAttribute('data-edit')));
-        return;
-      }
       if (e.target.id === 'retryBtn') loadData();
       if (e.target.id === 'clearFilters') {
         filterTag = '';
@@ -1000,199 +953,6 @@
       render();
     });
 
-    function getStoredPw() {
-      try { return localStorage.getItem(PW_KEY) || ''; } catch (err) { return ''; }
-    }
-    function setStoredPw(pw) {
-      try {
-        if (pw) localStorage.setItem(PW_KEY, pw);
-        else localStorage.removeItem(PW_KEY);
-      } catch (err) {}
-      syncLockBtn();
-    }
-    function syncLockBtn() {
-      const btn = $('lockBtn');
-      if (!btn) return;
-      btn.hidden = !getStoredPw();
-    }
-
-    function showToast(msg) {
-      const el = $('toast');
-      el.textContent = msg;
-      el.hidden = false;
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => { el.hidden = true; }, 2400);
-    }
-
-    function apiPost(payload) {
-      return fetch(API_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(payload),
-        redirect: 'follow'
-      }).then((r) => {
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        return r.json();
-      });
-    }
-
-    function setOverlay(id, open) {
-      $(id).hidden = !open;
-      const anyOpen = !$('editOverlay').hidden || !$('pwOverlay').hidden;
-      document.body.classList.toggle('sheet-open', anyOpen);
-    }
-
-    function syncEditStatusUI() {
-      [...$('editStatuses').querySelectorAll('[data-edit-status]')].forEach((b) => {
-        b.classList.toggle('is-on', b.getAttribute('data-edit-status') === pendingStatus);
-      });
-      const archived = pendingStatus === '已封存';
-      const btn = $('archiveBtn');
-      btn.textContent = archived ? '取消封存' : '封存';
-      btn.classList.toggle('is-on', archived);
-    }
-
-    function openEditor(i) {
-      const r = DATA[i];
-      if (!r) return;
-      editIndex = i;
-      pendingStatus = r['狀態'] || '想試';
-      $('editItemTitle').textContent = r['標題'] || '';
-      $('editNote').value = r['心得筆記'] || '';
-      $('editError').hidden = true;
-      $('editError').textContent = '';
-      syncEditStatusUI();
-      setOverlay('editOverlay', true);
-    }
-
-    function closeEditor() {
-      setOverlay('editOverlay', false);
-      editIndex = -1;
-    }
-
-    function closePassword(value) {
-      setOverlay('pwOverlay', false);
-      $('pwInput').value = '';
-      $('pwError').hidden = true;
-      const resolve = pwResolver;
-      pwResolver = null;
-      if (resolve) resolve(value);
-    }
-
-    function openPasswordDialog() {
-      return new Promise((resolve) => {
-        pwResolver = resolve;
-        $('pwInput').value = '';
-        $('pwError').hidden = true;
-        $('pwError').textContent = '';
-        setOverlay('pwOverlay', true);
-        setTimeout(() => $('pwInput').focus(), 50);
-      });
-    }
-
-    function ensurePassword() {
-      const existing = getStoredPw();
-      if (existing) return Promise.resolve(existing);
-      return openPasswordDialog();
-    }
-
-    function submitPassword() {
-      const pw = $('pwInput').value;
-      if (!pw) {
-        $('pwError').textContent = '請輸入密碼';
-        $('pwError').hidden = false;
-        return;
-      }
-      $('pwOk').disabled = true;
-      apiPost({ password: pw, action: 'check' })
-        .then((res) => {
-          if (res && res.ok) {
-            setStoredPw(pw);
-            closePassword(pw);
-            return;
-          }
-          const msg = (res && res.error) ? res.error : '密碼錯誤';
-          if (msg === '密碼錯誤') setStoredPw('');
-          $('pwError').textContent = msg;
-          $('pwError').hidden = false;
-        })
-        .catch((err) => {
-          $('pwError').textContent = (err && err.message) ? err.message : '無法確認密碼';
-          $('pwError').hidden = false;
-        })
-        .finally(() => { $('pwOk').disabled = false; });
-    }
-
-    function saveEditor() {
-      const r = DATA[editIndex];
-      if (!r) return;
-      const note = $('editNote').value;
-      $('editError').hidden = true;
-      $('editSave').disabled = true;
-      ensurePassword().then((pw) => {
-        if (!pw) return;
-        return apiPost({
-          password: pw,
-          id: r['ID'],
-          status: pendingStatus,
-          note: note
-        }).then((res) => {
-          if (!res || !res.ok) {
-            const msg = (res && res.error) ? res.error : '儲存失敗';
-            if (msg === '密碼錯誤') {
-              setStoredPw('');
-              $('editError').textContent = '密碼錯誤';
-              $('editError').hidden = false;
-              return openPasswordDialog().then((next) => { if (next) return saveEditor(); });
-            }
-            $('editError').textContent = msg;
-            $('editError').hidden = false;
-            return;
-          }
-          const updated = res.row || Object.assign({}, r, { '狀態': pendingStatus, '心得筆記': note });
-          const id = String(updated['ID'] != null ? updated['ID'] : r['ID']);
-          const idx = DATA.findIndex((row) => String(row['ID']) === id);
-          if (idx >= 0) DATA[idx] = updated;
-          closeEditor();
-          setStats();
-          buildTagPills();
-          render();
-          showToast(updated['狀態'] === '已封存' ? '已封存' : '已更新');
-        });
-      }).catch((err) => {
-        $('editError').textContent = (err && err.message) ? err.message : '儲存失敗';
-        $('editError').hidden = false;
-      }).finally(() => { $('editSave').disabled = false; });
-    }
-
-    $('editStatuses').addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-edit-status]');
-      if (!btn) return;
-      pendingStatus = btn.getAttribute('data-edit-status');
-      syncEditStatusUI();
-    });
-    $('archiveBtn').addEventListener('click', () => {
-      pendingStatus = pendingStatus === '已封存' ? '想試' : '已封存';
-      syncEditStatusUI();
-    });
-    $('editCancel').addEventListener('click', closeEditor);
-    $('editSave').addEventListener('click', saveEditor);
-    $('editOverlay').addEventListener('click', (e) => { if (e.target.id === 'editOverlay') closeEditor(); });
-    $('pwCancel').addEventListener('click', () => closePassword(''));
-    $('pwOk').addEventListener('click', submitPassword);
-    $('pwOverlay').addEventListener('click', (e) => { if (e.target.id === 'pwOverlay') closePassword(''); });
-    $('pwInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') submitPassword(); });
-    $('lockBtn').addEventListener('click', () => {
-      setStoredPw('');
-      showToast('已鎖定，下次修改再輸入密碼');
-    });
-    document.addEventListener('keydown', (e) => {
-      if (e.key !== 'Escape') return;
-      if (!$('pwOverlay').hidden) closePassword('');
-      else if (!$('editOverlay').hidden) closeEditor();
-    });
-
-    syncLockBtn();
     loadData();
   </script>
 </body>
