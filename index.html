@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
-<meta name="theme-color" content="#F5F5F2" id="metaThemeColor">
+<meta name="theme-color" content="#F6F3EA" id="metaThemeColor">
 <meta name="color-scheme" content="light dark" id="metaColorScheme">
 <script>
   // 先套用已存主題，避免載入時閃爍（kbTheme: system | light | dark）
@@ -16,7 +16,7 @@
     if (pref !== 'system') root.setAttribute('data-theme', pref);
     var sysDark = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
     var dark = pref === 'dark' || (pref === 'system' && sysDark);
-    document.getElementById('metaThemeColor').setAttribute('content', dark ? '#101113' : '#F5F5F2');
+    document.getElementById('metaThemeColor').setAttribute('content', dark ? '#202522' : '#F6F3EA');
     document.getElementById('metaColorScheme').setAttribute('content', pref === 'system' ? 'light dark' : pref);
   })();
 </script>
@@ -29,22 +29,25 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="知識庫">
 <style>
+  /* 品牌色票（BRAND.md preliminary v3）：淺色 = 預設與 data-theme="light" */
   :root{
-    --bg:#F5F5F2; --surface:#FFFFFF; --text:#1C1E21; --muted:#5F636B;
-    --border:#E3E4DE; --accent:#1F4E79; --accent-soft:#EAF1F7;
-    --want:#B7791F; --tried:#2E7D4F; --archived:#A3A6AC; --on-accent:#FFFFFF;
+    --bg:#F6F3EA; --surface:#FFFDF7; --text:#202522; --muted:#66766B;
+    --border:#E5E0D2; --accent:#2F4A3E; --accent-soft:#E9ECE1;
+    --want:#84958A; --tried:#2F4A3E; --archived:#C9C3B3; --on-accent:#FFFDF7;
+    --hl:#B9DC54; --danger:#A8432F;
+    --font-display:"Noto Serif TC","Songti TC",serif;
   }
   :root[data-theme="light"]{ color-scheme:light; }
   :root[data-theme="dark"]{ color-scheme:dark;
-    --bg:#101113; --surface:#1A1B1E; --text:#ECEEF0; --muted:#9BA1A8;
-    --border:#2C2E33; --accent:#7FB2E0; --accent-soft:#1D2A38; --want:#E0A83E; --tried:#5CB98A;
-    --archived:#5E6268; --on-accent:#0E1620; }
+    --bg:#202522; --surface:#2A2E2B; --text:#F6F3EA; --muted:#A9B4AB;
+    --border:#3A403C; --accent:#B9DC54; --accent-soft:#343B2E; --want:#84958A; --tried:#B9DC54;
+    --archived:#4F5550; --on-accent:#202522; --danger:#E08A74; }
   /* 跟隨系統（未設定 data-theme）時才依 media query 切換深色 */
   @media (prefers-color-scheme: dark){
     :root:not([data-theme]){ color-scheme:dark;
-      --bg:#101113; --surface:#1A1B1E; --text:#ECEEF0; --muted:#9BA1A8;
-      --border:#2C2E33; --accent:#7FB2E0; --accent-soft:#1D2A38; --want:#E0A83E; --tried:#5CB98A;
-      --archived:#5E6268; --on-accent:#0E1620; }
+      --bg:#202522; --surface:#2A2E2B; --text:#F6F3EA; --muted:#A9B4AB;
+      --border:#3A403C; --accent:#B9DC54; --accent-soft:#343B2E; --want:#84958A; --tried:#B9DC54;
+      --archived:#4F5550; --on-accent:#202522; --danger:#E08A74; }
   }
   *{box-sizing:border-box; margin:0; padding:0;}
   body{ background:var(--bg); color:var(--text);
@@ -52,7 +55,7 @@
     font-size:16px; line-height:1.55; }
   .wrap{ max-width:640px; margin:0 auto; padding:20px 16px 48px; }
   header{ display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; }
-  h1{ font-size:22px; font-weight:700; letter-spacing:.02em; }
+  h1{ font-family:var(--font-display); font-size:22px; font-weight:900; letter-spacing:.02em; }
   .head-right{ display:flex; align-items:center; gap:8px; }
   .count{ color:var(--muted); font-size:14px; }
   .theme-btn{ border:0; background:transparent; color:var(--muted); cursor:pointer;
@@ -62,12 +65,12 @@
   .proto-note[hidden]{ display:none; }
   .head-gap{ height:12px; }
 
-  .hero{ background:var(--accent-soft); border-radius:16px; padding:18px; margin-bottom:22px; cursor:pointer; }
+  .hero{ background:var(--accent-soft); border:1px solid var(--border); border-radius:16px; padding:18px; margin-bottom:22px; cursor:pointer; }
   .hero[hidden]{ display:none; }
   .hero-lbl{ font-size:13px; font-weight:700; color:var(--accent); margin-bottom:6px; }
-  .hero-title{ font-size:18px; font-weight:700; line-height:1.45; margin-bottom:6px; }
+  .hero-title{ font-family:var(--font-display); font-size:18px; font-weight:900; line-height:1.45; margin-bottom:6px; }
   .hero-line{ color:var(--muted); font-size:14px; margin-bottom:10px; }
-  .hero-meta{ font-size:13px; color:var(--want); font-weight:600; }
+  .hero-meta{ font-size:13px; color:var(--accent); font-weight:600; }
 
   .tabs{ display:flex; background:var(--surface); border:1px solid var(--border);
     border-radius:999px; padding:4px; margin-bottom:16px; }
@@ -85,10 +88,13 @@
   .card.is-tried::before{ background:var(--tried); }
   .card.is-archived::before{ background:var(--archived); }
   .card-main{ cursor:pointer; }
-  .card-title{ font-size:17px; font-weight:700; line-height:1.45; margin-bottom:5px; }
+  .card-title{ font-family:var(--font-display); font-size:17px; font-weight:900; line-height:1.45; margin-bottom:5px; }
   .card-line{ color:var(--muted); font-size:14px; margin-bottom:10px; }
   .card-foot{ display:flex; align-items:center; justify-content:space-between; min-height:36px; }
   .signal{ font-size:13px; color:var(--want); font-weight:600; }
+  /* 想試卡片的訊號（放了 N 天）：螢光底線 */
+  .card:not(.is-tried):not(.is-archived) .signal{ color:var(--text);
+    background:linear-gradient(transparent 56%, var(--hl) 56%); }
   .card.is-tried .signal{ color:var(--tried); }
   .card.is-archived .signal{ color:var(--muted); }
   .try-btn{ border:0; background:var(--accent); color:var(--on-accent); font-family:inherit;
@@ -131,7 +137,7 @@
   .toast-action{ border:0; background:transparent; color:var(--bg); font-family:inherit; font-size:14px;
     font-weight:700; text-decoration:underline; cursor:pointer; padding:0; white-space:nowrap; }
 
-  .pw-backdrop{ position:fixed; inset:0; background:rgba(0,0,0,.35); display:flex; align-items:center;
+  .pw-backdrop{ position:fixed; inset:0; background:rgba(32,37,34,.45); display:flex; align-items:center;
     justify-content:center; padding:16px; z-index:20; }
   .pw-backdrop[hidden]{ display:none; }
   .pw-box{ background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:18px; width:100%; max-width:360px; }
@@ -139,7 +145,7 @@
   .pw-hint{ color:var(--muted); font-size:13px; margin-bottom:12px; }
   .pw-input{ width:100%; border:1px solid var(--border); background:var(--bg); color:var(--text);
     border-radius:10px; padding:10px 12px; font-size:15px; font-family:inherit; }
-  .pw-error{ color:#C0392B; font-size:13px; margin-top:8px; }
+  .pw-error{ color:var(--danger); font-size:13px; margin-top:8px; }
   .pw-error[hidden]{ display:none; }
   .pw-foot{ display:flex; justify-content:flex-end; gap:8px; margin-top:14px; }
   .pw-cancel{ border:0; background:transparent; color:var(--muted); font-family:inherit; font-size:14px; padding:8px 12px; cursor:pointer; }
@@ -794,7 +800,7 @@ function applyTheme(pref){
   if (pref === 'system') root.removeAttribute('data-theme');
   else root.setAttribute('data-theme', pref);
   const dark = pref === 'dark' || (pref === 'system' && Boolean(darkMql && darkMql.matches));
-  $('metaThemeColor').setAttribute('content', dark ? '#101113' : '#F5F5F2');
+  $('metaThemeColor').setAttribute('content', dark ? '#202522' : '#F6F3EA');
   $('metaColorScheme').setAttribute('content', pref === 'system' ? 'light dark' : pref);
   const next = THEME_ORDER[(THEME_ORDER.indexOf(pref) + 1) % THEME_ORDER.length];
   $('themeIcon').innerHTML = THEME_ICON[pref];
