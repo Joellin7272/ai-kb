@@ -1,2838 +1,904 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
-  <meta charset="UTF-8">
-  <meta name="theme-color" content="#F5F5F2" id="metaThemeColor">
-  <meta name="color-scheme" content="light dark" id="metaColorScheme">
-  <script>
-    // 先套用已存主題，避免載入時閃爍（kbTheme: system | light | dark）
-    (function () {
-      var pref = 'system';
-      try {
-        var saved = localStorage.getItem('kbTheme');
-        if (saved === 'light' || saved === 'dark') pref = saved;
-      } catch (e) {}
-      var root = document.documentElement;
-      if (pref !== 'system') root.setAttribute('data-theme', pref);
-      var sysDark = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
-      var dark = pref === 'dark' || (pref === 'system' && sysDark);
-      document.getElementById('metaThemeColor').setAttribute('content', dark ? '#101113' : '#F5F5F2');
-      document.getElementById('metaColorScheme').setAttribute('content', pref === 'system' ? 'light dark' : pref);
-    })();
-  </script>
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>AI 知識庫</title>
-  <base target="_blank">
-  <link rel="manifest" href="manifest.json">
-  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
-  <link rel="apple-touch-icon" href="icon-192.png">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="知識庫">
-  <style>
-    :root {
-      color-scheme: light dark;
-      --bg: #F5F5F2;
-      --surface: #FFFFFF;
-      --surface-subtle: #F8F8F6;
-      --surface-hover: #F2F2EE;
-      --bar-bg: rgba(245, 245, 242, 0.9);
-      --ink: #17181A;
-      --ink-2: #4A4D52;
-      --muted: #5F636B; /* ≥ 4.5:1 on all light surfaces (white 6.0, bg 5.5, accent-soft 5.2) */
-      --line: #E6E6E1;
-      --line-strong: #D3D4CE;
-
-      --accent: #1F4E79;
-      --accent-soft: #E9F0F7;
-      --accent-line: #BDD1E5;
-      --accent-ink: #FFFFFF;
-
-      --want: #A96008;
-      --want-bg: #FCF1DC;
-      --want-dot: #C97A16;
-
-      --tried: #267045;
-      --tried-bg: #E5F3EA;
-      --tried-dot: #2E8552;
-
-      --used: #14503B;
-      --used-bg: #D5EBE2;
-      --used-dot: #176348;
-
-      --skip: #5E626A;
-      --skip-bg: #EDEDEF;
-      --skip-dot: #7E838C;
-
-      --arch: #80848C;
-      --arch-bg: #F0F0F2;
-      --arch-dot: #9FA3AB;
-
-      --danger: #B42318;
-      --backdrop: rgba(18, 20, 24, 0.44);
-      --sheet-shadow: 0 -8px 32px rgba(18, 20, 24, 0.14);
-
-      --safe-top: env(safe-area-inset-top, 0px);
-      --safe-bottom: env(safe-area-inset-bottom, 0px);
-    }
-
-    :root[data-theme="light"] { color-scheme: light; }
-    :root[data-theme="dark"] { color-scheme: dark; }
-
-    /* 深色配色：明確選擇深色時套用 */
-    :root[data-theme="dark"] {
-      --bg: #101113;
-      --surface: #17191C;
-      --surface-subtle: #1D2024;
-      --surface-hover: #22262B;
-      --bar-bg: rgba(16, 17, 19, 0.9);
-      --ink: #F1F2F4;
-      --ink-2: #B3B8C0;
-      --muted: #8E949E;
-      --line: #26292E;
-      --line-strong: #373B42;
-
-      --accent: #7BAEE0;
-      --accent-soft: #1B2A3A;
-      --accent-line: #2E4863;
-      --accent-ink: #0F141A;
-
-      --want: #E5AA50;
-      --want-bg: #2E2311;
-      --want-dot: #E5AA50;
-
-      --tried: #6AC18D;
-      --tried-bg: #162B1F;
-      --tried-dot: #6AC18D;
-
-      --used: #50B08E;
-      --used-bg: #122922;
-      --used-dot: #50B08E;
-
-      --skip: #9DA2AB;
-      --skip-bg: #23262B;
-      --skip-dot: #9DA2AB;
-
-      --arch: #787D86;
-      --arch-bg: #1E2024;
-      --arch-dot: #787D86;
-
-      --danger: #F28B82;
-      --backdrop: rgba(0, 0, 0, 0.65);
-      --sheet-shadow: 0 -8px 32px rgba(0, 0, 0, 0.48);
-    }
-
-    /* 跟隨系統（未設定 data-theme）時才依 media query 切換深色 */
-    @media (prefers-color-scheme: dark) {
-      :root:not([data-theme]) {
-        --bg: #101113;
-        --surface: #17191C;
-        --surface-subtle: #1D2024;
-        --surface-hover: #22262B;
-        --bar-bg: rgba(16, 17, 19, 0.9);
-        --ink: #F1F2F4;
-        --ink-2: #B3B8C0;
-        --muted: #8E949E;
-        --line: #26292E;
-        --line-strong: #373B42;
-
-        --accent: #7BAEE0;
-        --accent-soft: #1B2A3A;
-        --accent-line: #2E4863;
-        --accent-ink: #0F141A;
-
-        --want: #E5AA50;
-        --want-bg: #2E2311;
-        --want-dot: #E5AA50;
-
-        --tried: #6AC18D;
-        --tried-bg: #162B1F;
-        --tried-dot: #6AC18D;
-
-        --used: #50B08E;
-        --used-bg: #122922;
-        --used-dot: #50B08E;
-
-        --skip: #9DA2AB;
-        --skip-bg: #23262B;
-        --skip-dot: #9DA2AB;
-
-        --arch: #787D86;
-        --arch-bg: #1E2024;
-        --arch-dot: #787D86;
-
-        --danger: #F28B82;
-        --backdrop: rgba(0, 0, 0, 0.65);
-        --sheet-shadow: 0 -8px 32px rgba(0, 0, 0, 0.48);
-      }
-    }
-
-    *, *::before, *::after { box-sizing: border-box; }
-    html, body { margin: 0; padding: 0; }
-    html {
-      overflow-x: hidden;
-      -webkit-text-size-adjust: 100%;
-    }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", "Noto Sans CJK TC", sans-serif;
-      background: var(--bg);
-      color: var(--ink);
-      line-height: 1.5;
-      min-height: 100dvh;
-      overflow-x: hidden;
-      -webkit-font-smoothing: antialiased;
-      padding-bottom: calc(36px + var(--safe-bottom));
-    }
-    body.sheet-open { overflow: hidden; }
-    button, input, textarea { font-family: inherit; }
-    button {
-      color: inherit;
-      -webkit-tap-highlight-color: transparent;
-    }
-    a { color: var(--accent); }
-    button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visible {
-      outline: 2px solid var(--accent);
-      outline-offset: 2px;
-    }
-
-    .container {
-      width: 100%;
-      max-width: 680px;
-      margin: 0 auto;
-    }
-
-    /* Compact Header + Integrated Stats */
-    .topbar {
-      padding: calc(14px + var(--safe-top)) 16px 10px;
-    }
-    .topbar-head {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 10px;
-    }
-    .brand {
-      display: flex;
-      align-items: baseline;
-      gap: 8px;
-      min-width: 0;
-    }
-    .brand h1 {
-      margin: 0;
-      font-size: 20px;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      line-height: 1.25;
-    }
-    .brand-tag {
-      font-size: 12px;
-      font-weight: 500;
-      color: var(--muted);
-    }
-    .sync-btn {
-      appearance: none;
-      border: 0;
-      background: transparent;
-      color: var(--muted);
-      min-width: 40px;
-      min-height: 40px;
-      padding: 0 8px;
-      margin: -8px -8px -8px 0;
-      border-radius: 10px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 5px;
-      font-size: 12px;
-      font-weight: 500;
-      cursor: pointer;
-      transition: background-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
-    }
-    .sync-btn:hover { color: var(--ink); background: var(--surface-hover); }
-    .sync-btn:active { transform: scale(0.95); }
-    .sync-btn.is-loading svg { animation: spin 0.9s linear infinite; }
-    @keyframes spin { to { transform: rotate(360deg); } }
-
-    .stats {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      overflow: hidden;
-    }
-    .stat {
-      appearance: none;
-      border: 0;
-      background: transparent;
-      padding: 8px 6px;
-      min-height: 52px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 1px;
-      text-align: center;
-      position: relative;
-      transition: background-color 0.15s ease;
-    }
-    .stat + .stat::before {
-      content: "";
-      position: absolute;
-      left: 0;
-      top: 10px;
-      bottom: 10px;
-      width: 1px;
-      background: var(--line);
-    }
-    button.stat { cursor: pointer; }
-    button.stat:hover { background: var(--surface-subtle); }
-    button.stat.is-active { background: var(--accent-soft); }
-    .stat-num {
-      font-size: 17px;
-      font-weight: 700;
-      line-height: 1.2;
-      letter-spacing: -0.02em;
-      font-variant-numeric: tabular-nums;
-      color: var(--ink);
-    }
-    .stat[data-stat="want"] .stat-num { color: var(--want); }
-    .stat[data-stat="tried"] .stat-num { color: var(--tried); }
-    .stat[data-stat="archived"] .stat-num { color: var(--muted); }
-    .stat-label {
-      font-size: 11px;
-      font-weight: 500;
-      color: var(--muted);
-      line-height: 1.2;
-    }
-    .stat-error {
-      grid-column: 1 / -1;
-      padding: 12px;
-      font-size: 13px;
-      color: var(--muted);
-      text-align: center;
-    }
-
-    /* Sticky Compact Filter Dock */
-    .filter-dock {
-      position: sticky;
-      top: 0;
-      z-index: 30;
-      background: var(--bar-bg);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border-bottom: 1px solid var(--line);
-    }
-    .dock-inner {
-      padding: 8px 16px 8px;
-    }
-    .search-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .search-box {
-      position: relative;
-      flex: 1;
-      min-width: 0;
-    }
-    .search-icon {
-      position: absolute;
-      left: 12px;
-      top: 50%;
-      transform: translateY(-50%);
-      width: 17px;
-      height: 17px;
-      color: var(--muted);
-      pointer-events: none;
-    }
-    .search-box input {
-      width: 100%;
-      height: 42px;
-      border: 1px solid var(--line);
-      background: var(--surface);
-      border-radius: 10px;
-      padding: 0 38px 0 38px;
-      font-size: 16px;
-      color: var(--ink);
-      outline: none;
-      appearance: none;
-      transition: border-color 0.15s ease;
-    }
-    .search-box input::placeholder { color: var(--muted); font-size: 14px; }
-    .search-box input:focus { border-color: var(--accent); }
-    .search-box input::-webkit-search-cancel-button { display: none; }
-    .clear-q {
-      position: absolute;
-      right: 1px;
-      top: 50%;
-      transform: translateY(-50%);
-      width: 40px;
-      height: 40px;
-      border: 0;
-      background: transparent;
-      color: var(--muted);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      border-radius: 9px;
-    }
-    .clear-q[hidden] { display: none; }
-    .clear-q:hover { color: var(--ink); }
-
-    .filter-trigger {
-      appearance: none;
-      height: 42px;
-      padding: 0 12px;
-      border: 1px solid var(--line);
-      background: var(--surface);
-      color: var(--ink);
-      border-radius: 10px;
-      font-size: 13px;
-      font-weight: 600;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      cursor: pointer;
-      flex: 0 0 auto;
-      white-space: nowrap;
-      transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.12s ease;
-    }
-    .filter-trigger:active { transform: scale(0.97); }
-    .filter-trigger.has-active {
-      border-color: var(--accent-line);
-      background: var(--accent-soft);
-      color: var(--accent);
-    }
-    .filter-count {
-      min-width: 18px;
-      height: 18px;
-      padding: 0 5px;
-      border-radius: 999px;
-      background: var(--accent);
-      color: var(--accent-ink);
-      font-size: 11px;
-      font-weight: 700;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      font-variant-numeric: tabular-nums;
-    }
-    .filter-count[hidden] { display: none; }
-
-    /* Single-row horizontal quick status strip */
-    .quick-strip {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      margin-top: 8px;
-      overflow-x: auto;
-      scrollbar-width: none;
-      -webkit-overflow-scrolling: touch;
-      padding-bottom: 1px;
-    }
-    .quick-strip::-webkit-scrollbar { display: none; }
-    .strip-sep {
-      width: 1px;
-      height: 20px;
-      background: var(--line-strong);
-      flex: 0 0 auto;
-      margin: 0 2px;
-    }
-
-    .pill {
-      appearance: none;
-      border: 1px solid var(--line);
-      background: var(--surface);
-      color: var(--ink-2);
-      border-radius: 999px;
-      min-height: 40px;
-      padding: 0 13px;
-      font-size: 13px;
-      font-weight: 500;
-      line-height: 1;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      cursor: pointer;
-      flex: 0 0 auto;
-      white-space: nowrap;
-      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
-    }
-    .pill:hover { border-color: var(--line-strong); }
-    .pill:active { transform: scale(0.97); }
-    .pill.is-on {
-      background: var(--accent-soft);
-      border-color: var(--accent-line);
-      color: var(--accent);
-      font-weight: 600;
-    }
-    .pill.is-toggle.is-on {
-      background: var(--skip-bg);
-      border-color: var(--line-strong);
-      color: var(--ink);
-    }
-
-    .dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      flex: 0 0 auto;
-      background: currentColor;
-    }
-    .dot-想試 { background: var(--want-dot); }
-    .dot-試過了 { background: var(--tried-dot); }
-    .dot-已用在工作 { background: var(--used-dot); }
-    .dot-不適合 { background: var(--skip-dot); }
-    .dot-已封存 { background: var(--arch-dot); }
-
-    /* Active non-status filter chips */
-    .active-chips {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 6px;
-      margin-top: 8px;
-    }
-    .active-chips[hidden] { display: none; }
-    .chip {
-      appearance: none;
-      border: 1px solid var(--accent-line);
-      background: var(--accent-soft);
-      color: var(--accent);
-      border-radius: 8px;
-      min-height: 40px;
-      padding: 0 11px;
-      font-size: 12.5px;
-      font-weight: 600;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      cursor: pointer;
-    }
-    .chip-reset {
-      appearance: none;
-      border: 0;
-      background: transparent;
-      color: var(--muted);
-      min-height: 40px;
-      padding: 0 8px;
-      font-size: 12.5px;
-      font-weight: 500;
-      cursor: pointer;
-      text-decoration: underline;
-      text-underline-offset: 2px;
-    }
-
-    /* Result meta bar */
-    .result-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 10px 16px 6px;
-      font-size: 12px;
-      color: var(--muted);
-      font-variant-numeric: tabular-nums;
-    }
-    .result-bar[hidden] { display: none; }
-
-    /* Main Feed - Hairline Divided Single Column */
-    .feed-wrap {
-      padding: 0;
-    }
-    .feed {
-      background: var(--surface);
-      border-top: 1px solid var(--line);
-      border-bottom: 1px solid var(--line);
-    }
-    @media (min-width: 640px) {
-      .topbar { padding: calc(20px + var(--safe-top)) 20px 12px; }
-      .dock-inner { padding: 10px 20px; }
-      .result-bar { padding: 12px 20px 8px; }
-      .feed-wrap { padding: 0 20px; }
-      .feed {
-        border: 1px solid var(--line);
-        border-radius: 14px;
-        overflow: hidden;
-      }
-    }
-
-    /* Feed Item (Compact, High-Scan Density: ~3.5-4.5 items per phone screen) */
-    .item {
-      border-bottom: 1px solid var(--line);
-      background: var(--surface);
-      transition: background-color 0.16s ease;
-    }
-    .item:last-child { border-bottom: 0; }
-    .item[data-status="已封存"] {
-      background: var(--surface-subtle);
-    }
-    .item[data-status="已封存"] .item-title,
-    .item[data-status="已封存"] .oneliner {
-      color: var(--muted);
-    }
-    .item.is-open {
-      background: var(--surface);
-    }
-
-    .item-summary {
-      padding: 11px 16px 8px;
-      cursor: pointer;
-    }
-    @media (min-width: 640px) {
-      .item-summary { padding: 13px 20px 10px; }
-    }
-
-    /* Row 1: Status + up to 3 tags + expand chevron */
-    .item-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      min-height: 22px;
-    }
-    .item-head-left {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 5px;
-      min-width: 0;
-      flex: 1;
-    }
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      border-radius: 6px;
-      padding: 2px 7px;
-      font-size: 11.5px;
-      font-weight: 600;
-      line-height: 1.4;
-      flex: 0 0 auto;
-    }
-    .badge-想試 { background: var(--want-bg); color: var(--want); }
-    .badge-試過了 { background: var(--tried-bg); color: var(--tried); }
-    .badge-已用在工作 { background: var(--used-bg); color: var(--used); }
-    .badge-不適合 { background: var(--skip-bg); color: var(--skip); }
-    .badge-已封存 { background: var(--arch-bg); color: var(--arch); }
-
-    .tag {
-      font-size: 11.5px;
-      font-weight: 500;
-      color: var(--muted);
-      background: var(--surface-subtle);
-      border: 1px solid var(--line);
-      border-radius: 6px;
-      padding: 1px 6px;
-      line-height: 1.45;
-      max-width: 120px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .tag-more {
-      font-size: 11px;
-      color: var(--muted);
-      padding: 0 2px;
-    }
-
-    .expand-btn {
-      appearance: none;
-      border: 0;
-      background: transparent;
-      color: var(--muted);
-      width: 40px;
-      height: 40px;
-      margin: -9px -10px -9px 0;
-      border-radius: 10px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex: 0 0 auto;
-      cursor: pointer;
-      transition: background-color 0.15s ease, color 0.15s ease;
-    }
-    .expand-btn:hover { background: var(--surface-hover); color: var(--ink); }
-    .expand-btn svg {
-      transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
-    }
-    .item.is-open .expand-btn svg { transform: rotate(180deg); }
-
-    /* Row 2: Title */
-    .item-title {
-      margin: 5px 0 0;
-      font-size: 15.5px;
-      font-weight: 600;
-      letter-spacing: -0.01em;
-      line-height: 1.38;
-      color: var(--ink);
-      overflow-wrap: break-word;
-    }
-    .item:not(.is-open) .item-title {
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-    }
-
-    /* Row 3: Concise one-liner (hidden when expanded to avoid duplicating full summary) */
-    .oneliner {
-      margin: 3px 0 0;
-      font-size: 13px;
-      line-height: 1.48;
-      color: var(--ink-2);
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-      overflow-wrap: break-word;
-    }
-    .item.is-open .oneliner.has-full { display: none; }
-
-    /* Row 4: Meta line (date, author, platform) + thumb-friendly quick actions (>=40px) */
-    .item-foot {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 2px 16px 8px;
-      min-height: 44px;
-    }
-    @media (min-width: 640px) {
-      .item-foot { padding: 2px 20px 10px; }
-    }
-    .item-meta {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      min-width: 0;
-      flex: 1;
-      font-size: 12px;
-      color: var(--muted);
-      font-variant-numeric: tabular-nums;
-    }
-    .platform-icon {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex: 0 0 auto;
-      opacity: 0.85;
-    }
-    .meta-text {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .quick-actions {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex: 0 0 auto;
-    }
-    .act-btn {
-      appearance: none;
-      min-height: 40px;
-      padding: 0 11px;
-      border-radius: 9px;
-      border: 1px solid var(--line);
-      background: var(--surface);
-      color: var(--ink-2);
-      font-size: 12.5px;
-      font-weight: 600;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, transform 0.12s ease;
-    }
-    .act-btn:hover { border-color: var(--line-strong); color: var(--ink); }
-    .act-btn:active { transform: scale(0.96); }
-    .act-btn:disabled { opacity: 0.55; cursor: default; transform: none; }
-    .act-btn-try {
-      border-color: var(--tried-bg);
-      background: var(--tried-bg);
-      color: var(--tried);
-    }
-    .act-btn-try:hover {
-      border-color: var(--tried-dot);
-      color: var(--tried);
-    }
-    .act-btn-unarch {
-      border-color: var(--accent-line);
-      background: var(--accent-soft);
-      color: var(--accent);
-    }
-
-    /* Expandable Detail Drawer */
-    .item-detail-wrap {
-      display: grid;
-      grid-template-rows: 0fr;
-      opacity: 0;
-      transition: grid-template-rows 0.22s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.18s ease;
-    }
-    .item.is-open .item-detail-wrap {
-      grid-template-rows: 1fr;
-      opacity: 1;
-    }
-    .item-detail-inner { overflow: hidden; }
-    .detail-body {
-      margin: 0 16px 14px;
-      padding: 14px 14px 12px;
-      background: var(--surface-subtle);
-      border: 1px solid var(--line);
-      border-radius: 12px;
-    }
-    @media (min-width: 640px) {
-      .detail-body { margin: 0 20px 16px; padding: 16px; }
-    }
-    .detail-block + .detail-block {
-      margin-top: 14px;
-      padding-top: 14px;
-      border-top: 1px solid var(--line);
-    }
-    .detail-lbl {
-      font-size: 11.5px;
-      font-weight: 700;
-      letter-spacing: 0.04em;
-      color: var(--muted);
-      margin: 0 0 5px;
-    }
-    .detail-txt {
-      font-size: 14px;
-      line-height: 1.65;
-      color: var(--ink);
-      overflow-wrap: break-word;
-      white-space: pre-wrap;
-    }
-    .detail-meta-pills {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 4px;
-    }
-    .detail-info-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px 16px;
-      font-size: 13px;
-      color: var(--ink-2);
-    }
-    .detail-info-row strong {
-      font-weight: 600;
-      color: var(--muted);
-      margin-right: 4px;
-    }
-
-    .note-area {
-      width: 100%;
-      min-height: 88px;
-      padding: 10px 12px;
-      border: 1px solid var(--line-strong);
-      border-radius: 10px;
-      background: var(--surface);
-      color: var(--ink);
-      font-size: 16px;
-      line-height: 1.55;
-      resize: vertical;
-      outline: none;
-      transition: border-color 0.15s ease;
-    }
-    .note-area:focus { border-color: var(--accent); }
-    .note-actions {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-top: 8px;
-    }
-    .note-hint {
-      font-size: 12px;
-      color: var(--muted);
-    }
-    .note-save-btn {
-      appearance: none;
-      min-height: 40px;
-      padding: 0 14px;
-      border-radius: 9px;
-      border: 1px solid var(--line-strong);
-      background: var(--surface);
-      color: var(--ink);
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
-    }
-    .note-save-btn:active { transform: scale(0.97); }
-    .note-save-btn:disabled { opacity: 0.55; cursor: default; }
-    .note-save-btn.is-dirty {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: var(--accent-ink);
-    }
-
-    .status-pills {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 6px;
-    }
-    .status-pills .pill {
-      padding: 0 12px;
-      font-size: 13px;
-    }
-
-    .detail-footer {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-top: 14px;
-      padding-top: 12px;
-      border-top: 1px solid var(--line);
-    }
-    .src-btn {
-      flex: 1;
-      min-height: 42px;
-      padding: 0 14px;
-      border-radius: 10px;
-      background: var(--accent);
-      color: var(--accent-ink);
-      text-decoration: none;
-      font-size: 13.5px;
-      font-weight: 600;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 7px;
-      transition: opacity 0.15s ease, transform 0.12s ease;
-    }
-    .src-btn:hover { opacity: 0.92; }
-    .src-btn:active { transform: scale(0.98); }
-    .collapse-btn {
-      appearance: none;
-      min-height: 42px;
-      padding: 0 14px;
-      border-radius: 10px;
-      border: 1px solid var(--line);
-      background: var(--surface);
-      color: var(--ink-2);
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      flex: 0 0 auto;
-    }
-    .collapse-btn:hover { border-color: var(--line-strong); color: var(--ink); }
-
-    /* Skeleton Loader */
-    .skel-item {
-      padding: 13px 16px 12px;
-      border-bottom: 1px solid var(--line);
-    }
-    .skel-item:last-child { border-bottom: 0; }
-    .skel-row { display: flex; gap: 8px; align-items: center; margin-bottom: 9px; }
-    .skel-block {
-      background: linear-gradient(90deg, var(--line) 25%, var(--surface-subtle) 50%, var(--line) 75%);
-      background-size: 200% 100%;
-      animation: shimmer 1.25s ease-in-out infinite;
-      border-radius: 6px;
-    }
-    .skel-badge { width: 52px; height: 20px; }
-    .skel-tag { width: 46px; height: 18px; }
-    .skel-title { width: 82%; height: 18px; margin-bottom: 8px; }
-    .skel-line { width: 94%; height: 13px; margin-bottom: 12px; }
-    .skel-foot { display: flex; justify-content: space-between; align-items: center; }
-    .skel-meta { width: 120px; height: 12px; }
-    .skel-btns { display: flex; gap: 6px; }
-    .skel-btn { width: 62px; height: 34px; border-radius: 8px; }
-    @keyframes shimmer {
-      0% { background-position: 100% 0; }
-      100% { background-position: -100% 0; }
-    }
-
-    /* Empty & Error States */
-    .state {
-      padding: 48px 20px;
-      text-align: center;
-      color: var(--ink-2);
-    }
-    .state-icon {
-      width: 40px;
-      height: 40px;
-      margin: 0 auto 12px;
-      border-radius: 12px;
-      background: var(--surface-subtle);
-      border: 1px solid var(--line);
-      color: var(--muted);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .state h3 {
-      margin: 0 0 6px;
-      font-size: 16px;
-      font-weight: 700;
-      color: var(--ink);
-    }
-    .state p {
-      margin: 0 auto;
-      max-width: 280px;
-      font-size: 13.5px;
-      color: var(--muted);
-      overflow-wrap: break-word;
-    }
-    .state-btn {
-      appearance: none;
-      margin-top: 16px;
-      min-height: 42px;
-      padding: 0 18px;
-      border-radius: 10px;
-      border: 1px solid var(--line-strong);
-      background: var(--surface);
-      color: var(--ink);
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .state-btn:hover { background: var(--surface-subtle); }
-
-    /* Bottom Sheets (Filter + Password) */
-    .sheet-backdrop {
-      position: fixed;
-      inset: 0;
-      z-index: 80;
-      background: var(--backdrop);
-      display: flex;
-      align-items: flex-end;
-      justify-content: center;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.2s ease;
-    }
-    .sheet-backdrop[hidden] { display: none !important; }
-    .sheet-backdrop.is-visible {
-      opacity: 1;
-      pointer-events: auto;
-    }
-    .sheet {
-      width: 100%;
-      max-width: 520px;
-      background: var(--surface);
-      border-radius: 20px 20px 0 0;
-      box-shadow: var(--sheet-shadow);
-      max-height: min(88dvh, 720px);
-      display: flex;
-      flex-direction: column;
-      transform: translateY(20px);
-      transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
-    }
-    .sheet-backdrop.is-visible .sheet { transform: translateY(0); }
-    .sheet-sm { max-width: 420px; }
-    .sheet-handle {
-      width: 36px;
-      height: 4px;
-      border-radius: 999px;
-      background: var(--line-strong);
-      margin: 10px auto 4px;
-      flex: 0 0 auto;
-    }
-    .sheet-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 6px 16px 12px 20px;
-      border-bottom: 1px solid var(--line);
-      flex: 0 0 auto;
-    }
-    .sheet-header h2, .sheet-header h3 {
-      margin: 0;
-      font-size: 17px;
-      font-weight: 700;
-      letter-spacing: -0.01em;
-    }
-    .sheet-close {
-      appearance: none;
-      border: 0;
-      background: transparent;
-      color: var(--muted);
-      width: 40px;
-      height: 40px;
-      border-radius: 10px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-    }
-    .sheet-close:hover { background: var(--surface-hover); color: var(--ink); }
-
-    .sheet-body {
-      padding: 16px 20px;
-      overflow-y: auto;
-      -webkit-overflow-scrolling: touch;
-    }
-    .sheet-sec + .sheet-sec { margin-top: 18px; }
-    .sheet-lbl {
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--muted);
-      margin: 0 0 8px;
-    }
-
-    .seg {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 4px;
-      background: var(--surface-subtle);
-      border: 1px solid var(--line);
-      border-radius: 11px;
-      padding: 4px;
-    }
-    .seg button {
-      appearance: none;
-      border: 0;
-      background: transparent;
-      color: var(--ink-2);
-      min-height: 40px;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 500;
-      cursor: pointer;
-      padding: 0 4px;
-      transition: background-color 0.14s ease, color 0.14s ease;
-    }
-    .seg button.is-on {
-      background: var(--surface);
-      color: var(--accent);
-      font-weight: 700;
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
-    }
-
-    .sheet-pills {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-    .tag-count {
-      font-size: 11px;
-      color: var(--muted);
-      font-variant-numeric: tabular-nums;
-    }
-    .pill.is-on .tag-count { color: var(--accent); }
-
-    /* Toggle Switch Row */
-    .switch-row {
-      width: 100%;
-      appearance: none;
-      border: 1px solid var(--line);
-      background: var(--surface-subtle);
-      border-radius: 12px;
-      min-height: 48px;
-      padding: 8px 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      cursor: pointer;
-      text-align: left;
-    }
-    .switch-title {
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--ink);
-    }
-    .switch-sub {
-      font-size: 12px;
-      color: var(--muted);
-      margin-left: 6px;
-      font-variant-numeric: tabular-nums;
-    }
-    .switch-track {
-      width: 44px;
-      height: 26px;
-      border-radius: 999px;
-      background: var(--line-strong);
-      position: relative;
-      flex: 0 0 auto;
-      transition: background-color 0.18s ease;
-    }
-    .switch-thumb {
-      position: absolute;
-      top: 3px;
-      left: 3px;
-      width: 20px;
-      height: 20px;
-      border-radius: 50%;
-      background: #FFFFFF;
-      transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
-    }
-    .switch-row[aria-pressed="true"] .switch-track { background: var(--accent); }
-    .switch-row[aria-pressed="true"] .switch-thumb { transform: translateX(18px); }
-
-    .sheet-foot {
-      display: flex;
-      gap: 10px;
-      padding: 12px 20px calc(14px + var(--safe-bottom));
-      border-top: 1px solid var(--line);
-      background: var(--surface);
-      flex: 0 0 auto;
-    }
-    .btn-ghost, .btn-primary {
-      appearance: none;
-      min-height: 44px;
-      border-radius: 11px;
-      padding: 0 16px;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: opacity 0.15s ease, transform 0.12s ease;
-    }
-    .btn-ghost:active, .btn-primary:active { transform: scale(0.98); }
-    .btn-ghost {
-      border: 1px solid var(--line-strong);
-      background: var(--surface);
-      color: var(--ink-2);
-      flex: 0 0 auto;
-      min-width: 92px;
-    }
-    .btn-primary {
-      border: 0;
-      background: var(--accent);
-      color: var(--accent-ink);
-      flex: 1;
-    }
-    .btn-primary:disabled { opacity: 0.55; cursor: default; }
-
-    /* Password Sheet specifics */
-    .pw-hint {
-      margin: 0 0 14px;
-      font-size: 13.5px;
-      line-height: 1.55;
-      color: var(--ink-2);
-    }
-    .pw-input {
-      width: 100%;
-      height: 46px;
-      border: 1px solid var(--line-strong);
-      background: var(--surface-subtle);
-      border-radius: 11px;
-      padding: 0 14px;
-      font-size: 16px;
-      color: var(--ink);
-      outline: none;
-    }
-    .pw-input:focus { border-color: var(--accent); background: var(--surface); }
-    .pw-error {
-      margin-top: 10px;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--danger);
-    }
-
-    @media (min-width: 640px) {
-      .sheet-backdrop {
-        align-items: center;
-        padding: 24px;
-      }
-      .sheet {
-        border-radius: 18px;
-        border: 1px solid var(--line);
-      }
-      .sheet-handle { display: none; }
-      .sheet-header { padding-top: 14px; }
-      .sheet-foot { padding-bottom: 16px; border-radius: 0 0 18px 18px; }
-    }
-
-    /* Toast */
-    .toast {
-      position: fixed;
-      left: 50%;
-      bottom: calc(20px + var(--safe-bottom));
-      transform: translate(-50%, 8px);
-      background: var(--ink);
-      color: var(--surface);
-      padding: 10px 16px;
-      border-radius: 999px;
-      font-size: 13px;
-      font-weight: 600;
-      z-index: 100;
-      max-width: calc(100% - 32px);
-      text-align: center;
-      opacity: 0;
-      transition: opacity 0.18s ease, transform 0.18s ease;
-      pointer-events: none;
-    }
-    .toast[hidden] { display: none !important; }
-    .toast.is-show {
-      opacity: 1;
-      transform: translate(-50%, 0);
-    }
-    .toast.has-action {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 4px 6px 4px 16px;
-      text-align: left;
-    }
-    .toast.has-action.is-show { pointer-events: auto; }
-    .toast-action {
-      appearance: none;
-      border: 0;
-      background: transparent;
-      color: var(--surface);
-      min-height: 36px;
-      padding: 0 12px;
-      border-radius: 999px;
-      font-size: 13px;
-      font-weight: 700;
-      text-decoration: underline;
-      text-underline-offset: 3px;
-      cursor: pointer;
-      flex: 0 0 auto;
-    }
-    .toast-action:hover { background: rgba(127, 127, 127, 0.22); }
-    .toast-action:focus-visible { outline-color: var(--surface); }
-
-    /* Topbar actions: theme + sync */
-    .topbar-actions {
-      display: flex;
-      align-items: center;
-      gap: 2px;
-      flex: 0 0 auto;
-    }
-    .theme-btn {
-      appearance: none;
-      border: 0;
-      background: transparent;
-      color: var(--muted);
-      width: 40px;
-      height: 40px;
-      margin: -8px 0;
-      border-radius: 10px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      transition: background-color 0.15s ease, color 0.15s ease;
-    }
-    .theme-btn:hover { color: var(--ink); background: var(--surface-hover); }
-
-    .sync-meta {
-      margin-top: 6px;
-      font-size: 11.5px;
-      color: var(--muted);
-      text-align: right;
-      font-variant-numeric: tabular-nums;
-    }
-    .sync-meta[hidden] { display: none; }
-    .sync-meta.is-offline { color: var(--want); font-weight: 600; }
-
-    /* Result toolbar: sort + pick */
-    .result-tools {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex: 0 0 auto;
-    }
-    .sort-select {
-      appearance: none;
-      -webkit-appearance: none;
-      height: 34px;
-      border: 1px solid var(--line);
-      background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 9px center;
-      color: var(--ink-2);
-      border-radius: 9px;
-      padding: 0 26px 0 10px;
-      font: inherit;
-      font-size: 12.5px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .sort-select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-    .pick-btn {
-      appearance: none;
-      height: 34px;
-      padding: 0 11px;
-      border: 1px solid var(--accent-line);
-      background: var(--accent-soft);
-      color: var(--accent);
-      border-radius: 9px;
-      font-size: 12.5px;
-      font-weight: 600;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: transform 0.12s ease;
-    }
-    .pick-btn:active { transform: scale(0.97); }
-
-    /* 積灰天數 */
-    .dust-tag {
-      flex: 0 0 auto;
-      font-size: 11px;
-      font-weight: 600;
-      line-height: 1.4;
-      padding: 1px 6px;
-      border-radius: 6px;
-      color: var(--muted);
-      background: var(--surface-subtle);
-      border: 1px solid var(--line);
-      white-space: nowrap;
-    }
-    .dust-tag.is-old {
-      color: var(--want);
-      background: var(--want-bg);
-      border-color: transparent;
-    }
-
-    /* 幫我挑一個：短暫高亮 */
-    .item.is-flash { animation: flash-outline 1.5s ease-out; }
-    @keyframes flash-outline {
-      0%, 60% { outline: 3px solid var(--accent); outline-offset: -3px; }
-      100% { outline: 3px solid transparent; outline-offset: -3px; }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .item.is-flash { outline: 3px solid var(--accent); outline-offset: -3px; }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after {
-        animation-duration: 0.01ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: 0.01ms !important;
-      }
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="theme-color" content="#F5F5F2" id="metaThemeColor">
+<meta name="color-scheme" content="light dark" id="metaColorScheme">
+<script>
+  // 先套用已存主題，避免載入時閃爍（kbTheme: system | light | dark）
+  (function () {
+    var pref = 'system';
+    try {
+      var saved = localStorage.getItem('kbTheme');
+      if (saved === 'light' || saved === 'dark') pref = saved;
+    } catch (e) {}
+    var root = document.documentElement;
+    if (pref !== 'system') root.setAttribute('data-theme', pref);
+    var sysDark = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    var dark = pref === 'dark' || (pref === 'system' && sysDark);
+    document.getElementById('metaThemeColor').setAttribute('content', dark ? '#101113' : '#F5F5F2');
+    document.getElementById('metaColorScheme').setAttribute('content', pref === 'system' ? 'light dark' : pref);
+  })();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AI 知識庫</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="知識庫">
+<style>
+  :root{
+    --bg:#F5F5F2; --surface:#FFFFFF; --text:#1C1E21; --muted:#5F636B;
+    --border:#E3E4DE; --accent:#1F4E79; --accent-soft:#EAF1F7;
+    --want:#B7791F; --tried:#2E7D4F; --archived:#A3A6AC; --on-accent:#FFFFFF;
+  }
+  :root[data-theme="light"]{ color-scheme:light; }
+  :root[data-theme="dark"]{ color-scheme:dark;
+    --bg:#101113; --surface:#1A1B1E; --text:#ECEEF0; --muted:#9BA1A8;
+    --border:#2C2E33; --accent:#7FB2E0; --accent-soft:#1D2A38; --want:#E0A83E; --tried:#5CB98A;
+    --archived:#5E6268; --on-accent:#0E1620; }
+  /* 跟隨系統（未設定 data-theme）時才依 media query 切換深色 */
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme]){ color-scheme:dark;
+      --bg:#101113; --surface:#1A1B1E; --text:#ECEEF0; --muted:#9BA1A8;
+      --border:#2C2E33; --accent:#7FB2E0; --accent-soft:#1D2A38; --want:#E0A83E; --tried:#5CB98A;
+      --archived:#5E6268; --on-accent:#0E1620; }
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{ background:var(--bg); color:var(--text);
+    font-family:"PingFang TC","Microsoft JhengHei",system-ui,-apple-system,"Segoe UI",sans-serif;
+    font-size:16px; line-height:1.55; }
+  .wrap{ max-width:640px; margin:0 auto; padding:20px 16px 48px; }
+  header{ display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; }
+  h1{ font-size:22px; font-weight:700; letter-spacing:.02em; }
+  .head-right{ display:flex; align-items:center; gap:8px; }
+  .count{ color:var(--muted); font-size:14px; }
+  .theme-btn{ border:0; background:transparent; color:var(--muted); cursor:pointer;
+    width:30px; height:30px; border-radius:999px; display:inline-flex; align-items:center; justify-content:center; }
+  .theme-btn:hover{ background:var(--accent-soft); color:var(--accent); }
+  .proto-note{ color:var(--muted); font-size:13px; margin-bottom:12px; }
+  .proto-note[hidden]{ display:none; }
+  .head-gap{ height:12px; }
+
+  .hero{ background:var(--accent-soft); border-radius:16px; padding:18px; margin-bottom:22px; cursor:pointer; }
+  .hero[hidden]{ display:none; }
+  .hero-lbl{ font-size:13px; font-weight:700; color:var(--accent); margin-bottom:6px; }
+  .hero-title{ font-size:18px; font-weight:700; line-height:1.45; margin-bottom:6px; }
+  .hero-line{ color:var(--muted); font-size:14px; margin-bottom:10px; }
+  .hero-meta{ font-size:13px; color:var(--want); font-weight:600; }
+
+  .tabs{ display:flex; background:var(--surface); border:1px solid var(--border);
+    border-radius:999px; padding:4px; margin-bottom:16px; }
+  .tabs button{ flex:1; border:0; background:transparent; color:var(--muted);
+    font-size:15px; font-weight:600; padding:8px 0; border-radius:999px; cursor:pointer; font-family:inherit; }
+  .tabs button.is-on{ background:var(--accent); color:var(--on-accent); }
+
+  .search{ width:100%; border:1px solid var(--border); background:var(--surface); color:var(--text);
+    border-radius:12px; padding:11px 14px; font-size:15px; margin-bottom:16px; font-family:inherit; }
+  .search[hidden]{ display:none; }
+
+  .card{ background:var(--surface); border:1px solid var(--border); border-radius:14px;
+    padding:16px 16px 14px 20px; margin-bottom:12px; position:relative; overflow:hidden; }
+  .card::before{ content:""; position:absolute; left:0; top:0; bottom:0; width:4px; background:var(--want); }
+  .card.is-tried::before{ background:var(--tried); }
+  .card.is-archived::before{ background:var(--archived); }
+  .card-main{ cursor:pointer; }
+  .card-title{ font-size:17px; font-weight:700; line-height:1.45; margin-bottom:5px; }
+  .card-line{ color:var(--muted); font-size:14px; margin-bottom:10px; }
+  .card-foot{ display:flex; align-items:center; justify-content:space-between; min-height:36px; }
+  .signal{ font-size:13px; color:var(--want); font-weight:600; }
+  .card.is-tried .signal{ color:var(--tried); }
+  .card.is-archived .signal{ color:var(--muted); }
+  .try-btn{ border:0; background:var(--accent); color:var(--on-accent); font-family:inherit;
+    font-size:14px; font-weight:700; padding:8px 16px; border-radius:999px; cursor:pointer; }
+  .try-btn[hidden]{ display:none; }
+
+  .detail{ margin-top:14px; border-top:1px solid var(--border); padding-top:14px; }
+  .detail[hidden]{ display:none; }
+  .d-lbl{ font-size:13px; font-weight:700; color:var(--accent); margin-bottom:4px; }
+  .d-txt{ font-size:14.5px; margin-bottom:14px; white-space:pre-wrap; word-break:break-word; }
+  .d-txt a{ color:var(--accent); }
+  .note{ width:100%; border:1px solid var(--border); border-radius:10px; background:var(--bg);
+    color:var(--text); font-family:inherit; font-size:14.5px; padding:10px 12px; min-height:64px; margin-bottom:6px; resize:vertical; }
+  .note-row{ display:flex; align-items:center; justify-content:flex-end; gap:10px; margin-bottom:14px; }
+  .note-hint{ color:var(--muted); font-size:12.5px; }
+  .note-save{ border:1px solid var(--border); background:transparent; color:var(--muted); font-family:inherit;
+    font-size:13px; padding:5px 12px; border-radius:999px; cursor:pointer; }
+  .note-save.is-dirty{ border-color:var(--accent); color:var(--accent); }
+  .note-save:disabled{ opacity:.6; cursor:default; }
+  .d-meta{ color:var(--muted); font-size:13px; margin-bottom:14px; }
+  .d-actions{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .src-btn{ background:var(--accent-soft); color:var(--accent); text-decoration:none;
+    font-size:14px; font-weight:700; padding:9px 16px; border-radius:999px; }
+  .st-pills{ display:flex; gap:6px; flex-wrap:wrap; }
+  .st-pill{ border:1px solid var(--border); background:transparent; color:var(--muted); font-family:inherit;
+    font-size:13px; padding:5px 10px; border-radius:999px; cursor:pointer; }
+  .st-pill.is-on{ border-color:var(--accent); background:var(--accent-soft); color:var(--accent); font-weight:700; }
+  .st-pill:disabled{ opacity:.6; cursor:default; }
+  .archive-btn{ border:0; background:transparent; color:var(--muted); font-family:inherit;
+    font-size:14px; cursor:pointer; padding:9px 6px; }
+  .empty{ color:var(--muted); text-align:center; padding:36px 0; font-size:15px; }
+  .retry-btn{ margin-top:12px; border:0; background:var(--accent); color:var(--on-accent); font-family:inherit;
+    font-size:14px; font-weight:700; padding:8px 18px; border-radius:999px; cursor:pointer; }
+
+  .toast{ position:fixed; left:50%; bottom:26px; transform:translateX(-50%) translateY(20px);
+    background:var(--text); color:var(--bg); font-size:14px; font-weight:600; max-width:calc(100% - 32px);
+    padding:10px 20px; border-radius:999px; opacity:0; pointer-events:none; transition:all .25s;
+    display:flex; align-items:center; gap:14px; z-index:30; }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); pointer-events:auto; }
+  .toast-action{ border:0; background:transparent; color:var(--bg); font-family:inherit; font-size:14px;
+    font-weight:700; text-decoration:underline; cursor:pointer; padding:0; white-space:nowrap; }
+
+  .pw-backdrop{ position:fixed; inset:0; background:rgba(0,0,0,.35); display:flex; align-items:center;
+    justify-content:center; padding:16px; z-index:20; }
+  .pw-backdrop[hidden]{ display:none; }
+  .pw-box{ background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:18px; width:100%; max-width:360px; }
+  .pw-box h3{ font-size:16px; margin-bottom:6px; }
+  .pw-hint{ color:var(--muted); font-size:13px; margin-bottom:12px; }
+  .pw-input{ width:100%; border:1px solid var(--border); background:var(--bg); color:var(--text);
+    border-radius:10px; padding:10px 12px; font-size:15px; font-family:inherit; }
+  .pw-error{ color:#C0392B; font-size:13px; margin-top:8px; }
+  .pw-error[hidden]{ display:none; }
+  .pw-foot{ display:flex; justify-content:flex-end; gap:8px; margin-top:14px; }
+  .pw-cancel{ border:0; background:transparent; color:var(--muted); font-family:inherit; font-size:14px; padding:8px 12px; cursor:pointer; }
+  .pw-ok{ border:0; background:var(--accent); color:var(--on-accent); font-family:inherit; font-size:14px;
+    font-weight:700; padding:8px 18px; border-radius:999px; cursor:pointer; }
+  .pw-ok:disabled{ opacity:.6; }
+</style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="container">
-      <div class="topbar-head">
-        <div class="brand">
-          <h1>AI 知識庫</h1>
-          <span class="brand-tag">收藏與實作清單</span>
-        </div>
-        <div class="topbar-actions">
-          <button type="button" class="theme-btn" id="themeBtn" aria-label="主題：跟隨系統（點擊切換）" title="主題：跟隨系統">
-            <span id="themeIcon" aria-hidden="true"></span>
-          </button>
-          <button type="button" class="sync-btn" id="refreshBtn" aria-label="重新整理資料">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
-              <path d="M21 3v6h-6"/>
-            </svg>
-            <span>同步</span>
-          </button>
-        </div>
-      </div>
-      <div class="stats" id="stats" role="group" aria-label="統計與快速篩選">
-        <div class="stat"><span class="stat-num">—</span><span class="stat-label">總數</span></div>
-        <div class="stat"><span class="stat-num">—</span><span class="stat-label">想試</span></div>
-        <div class="stat"><span class="stat-num">—</span><span class="stat-label">已嘗試</span></div>
-        <div class="stat"><span class="stat-num">—</span><span class="stat-label">封存</span></div>
-      </div>
-      <div class="sync-meta" id="syncMeta" role="status" aria-live="polite" hidden></div>
+<div class="wrap">
+  <header>
+    <h1>AI 知識庫</h1>
+    <div class="head-right">
+      <button type="button" class="theme-btn" id="themeBtn" aria-label="主題：跟隨系統（點擊切換）" title="主題：跟隨系統"><span id="themeIcon" style="display:inline-flex"></span></button>
+      <span class="count" id="count"></span>
     </div>
   </header>
+  <p class="proto-note" id="syncMeta" role="status" aria-live="polite" hidden></p>
+  <div class="head-gap" id="headGap"></div>
 
-  <div class="filter-dock">
-    <div class="container dock-inner">
-      <div class="search-row">
-        <div class="search-box">
-          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="11" cy="11" r="7"/>
-            <path d="M20 20l-3.5-3.5"/>
-          </svg>
-          <input id="q" type="search" placeholder="搜尋標題、摘要、心得、標籤…" autocomplete="off" enterkeyhint="search" aria-label="搜尋知識庫">
-          <button type="button" class="clear-q" id="clearQ" aria-label="清除搜尋" hidden>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-              <path d="M18 6L6 18M6 6l12 12"/>
-            </svg>
-          </button>
-        </div>
-        <button type="button" class="filter-trigger" id="openFilterBtn" aria-haspopup="dialog" aria-controls="filterOverlay">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M4 6h16M7 12h10M10 18h4"/>
-          </svg>
-          <span>篩選</span>
-          <span class="filter-count" id="filterBadge" hidden>0</span>
-        </button>
-      </div>
+  <section class="hero" id="hero" hidden></section>
 
-      <div class="quick-strip" id="statusStrip" role="group" aria-label="快速狀態篩選">
-        <button type="button" class="pill is-on" data-status="">全部</button>
-        <button type="button" class="pill" data-status="想試"><span class="dot dot-想試"></span>想試</button>
-        <button type="button" class="pill" data-status="試過了"><span class="dot dot-試過了"></span>試過了</button>
-        <button type="button" class="pill" data-status="已用在工作"><span class="dot dot-已用在工作"></span>已用在工作</button>
-        <button type="button" class="pill" data-status="不適合"><span class="dot dot-不適合"></span>不適合</button>
-        <span class="strip-sep" aria-hidden="true"></span>
-        <button type="button" class="pill is-toggle" id="showArchivedQuick" aria-pressed="false">顯示封存</button>
-      </div>
+  <nav class="tabs" aria-label="檢視">
+    <button type="button" id="tabWant" class="is-on">待試</button>
+    <button type="button" id="tabAll">全部資料庫</button>
+  </nav>
 
-      <div class="active-chips" id="activeChips" hidden></div>
+  <input class="search" id="q" type="search" placeholder="搜尋標題、摘要、標籤…" hidden>
+
+  <main id="list"><div class="empty">載入中…</div></main>
+</div>
+
+<div class="pw-backdrop" id="pwOverlay" hidden>
+  <div class="pw-box" role="dialog" aria-modal="true" aria-labelledby="pwTitle">
+    <h3 id="pwTitle">輸入編輯密碼</h3>
+    <p class="pw-hint">在網頁上更新狀態或儲存心得需要驗證密碼，通過後此裝置會自動記住。</p>
+    <input class="pw-input" id="pwInput" type="password" autocomplete="current-password" placeholder="請輸入密碼">
+    <div class="pw-error" id="pwError" hidden></div>
+    <div class="pw-foot">
+      <button type="button" class="pw-cancel" id="pwCancel">取消</button>
+      <button type="button" class="pw-ok" id="pwOk">確認</button>
     </div>
   </div>
+</div>
 
-  <main class="container">
-    <div class="result-bar" id="resultBar" hidden>
-      <span id="resultCount"></span>
-      <div class="result-tools">
-        <select class="sort-select" id="sortSel" aria-label="排序方式">
-          <option value="newest">最新收錄</option>
-          <option value="stale">最久未試</option>
-          <option value="default">預設排序</option>
-        </select>
-        <button type="button" class="pick-btn" id="pickBtn">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>
-          <span>幫我挑一個</span>
-        </button>
-      </div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const API_URL = 'https://script.google.com/macros/s/AKfycbzuutoTIaHlChYmNWFe9umWDLTpmaH73_G5XtO_2do-ijJLfF721Ut55hXHzeWklYWcVQ/exec';
+const PW_KEY = 'kbEditPw';
+const THEME_KEY = 'kbTheme';
+const CACHE_KEY = 'kbCacheV1';
+const STATUS_OPTS = ['想試', '試過了', '已用在工作', '不適合'];
+const TRIED_SET = ['試過了', '已用在工作'];
+const DAY_MS = 86400000;
+
+let DATA = [];
+let view = 'want';
+let query = '';
+let dataReady = false;     // 已有資料（快取或網路）可顯示
+let lastSyncTs = 0;        // 最近一次成功同步的時間
+let isOffline = false;     // 最近一次抓取失敗、正在顯示快取
+let isFetching = false;
+let fromCache = false;     // 畫面上是快取資料，還沒拿到最新的
+let pin = null;            // { key, sig }：在檢視/搜尋不變前，強制顯示這筆（試過了後寫心得用）
+let toastTimer = 0;
+let pwResolver = null;
+let pwReturnFocus = null;
+const expandedKeys = new Set();
+const noteDrafts = new Map();
+const pendingRows = new Set();     // 心得儲存中的列
+const statusQueue = new Map();     // key -> { chain, count, latest }：背景狀態寫回佇列
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rowKey = (r, i) => String((r && (r['pageId'] || r['ID'])) || i);
+const indexOfKey = (key) => DATA.findIndex((r, i) => rowKey(r, i) === key);
+const cssEsc = (s) => (window.CSS && CSS.escape) ? CSS.escape(s) : String(s).replace(/["\\]/g, '\\$&');
+const cardByKey = (key) => document.querySelector(`.card[data-key="${cssEsc(key)}"]`);
+const reducedMotion = () => Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+const filterSig = () => JSON.stringify([view, query]);
+
+// 收錄日期 → 當地午夜時間戳；格式不明則回傳 null
+function dateValue(s){
+  const m = String(s || '').match(/(\d{4})\s*[-\/.年]\s*(\d{1,2})\s*[-\/.月]\s*(\d{1,2})/);
+  if (!m) return null;
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  return isNaN(d.getTime()) ? null : d.getTime();
+}
+function daysSince(s){
+  const t = dateValue(s);
+  if (t === null) return null;
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  return Math.max(0, Math.round((today - t) / DAY_MS));
+}
+function hhmm(ts){
+  const d = new Date(ts);
+  const pad = (n) => String(n).padStart(2, '0');
+  const sameDay = d.toDateString() === new Date().toDateString();
+  return (sameDay ? '' : `${d.getMonth() + 1}/${d.getDate()} `) + `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+function oneLiner(r){
+  const text = String(r['重點摘要']||'').replace(/\s+/g,' ').trim();
+  if(!text) return '';
+  const m = text.match(/^.+?[。！？]/);
+  let line = (m && m[0].length >= 10) ? m[0] : text;
+  if(line.length > 48) line = line.slice(0,46).replace(/[，、；：,\s]+$/,'') + '…';
+  return line;
+}
+const statusOf = (r) => r['狀態'] || '想試';
+const isTried = (r) => TRIED_SET.includes(statusOf(r));
+const isArchived = (r) => statusOf(r) === '已封存';
+
+// 依收錄日期排序；dir 1 = 舊到新，-1 = 新到舊；沒日期的排最後
+function sortByDate(rows, dir){
+  const idx = new Map(DATA.map((r, i) => [r, i]));
+  return rows.map((r) => ({ r, i: idx.get(r), t: dateValue(r['收錄日期']) }))
+    .sort((a, b) => {
+      if (a.t === null && b.t === null) return a.i - b.i;
+      if (a.t === null) return 1;
+      if (b.t === null) return -1;
+      return (a.t - b.t) * dir || a.i - b.i;
+    })
+    .map((m) => m.r);
+}
+const wantRows = () => sortByDate(DATA.filter((r) => statusOf(r) === '想試'), 1);
+
+// ── Toast（opts: { duration, actionLabel, onAction }）──
+function hideToast(){
+  clearTimeout(toastTimer);
+  $('toast').classList.remove('show');
+}
+function showToast(msg, opts){
+  const o = opts || {};
+  const el = $('toast');
+  el.innerHTML = '';
+  const text = document.createElement('span');
+  text.textContent = msg;
+  el.appendChild(text);
+  if (o.actionLabel && typeof o.onAction === 'function'){
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'toast-action';
+    btn.textContent = o.actionLabel;
+    btn.addEventListener('click', (e) => { e.stopPropagation(); hideToast(); o.onAction(); });
+    el.appendChild(btn);
+  }
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(hideToast, o.duration || 2400);
+}
+
+// ── 畫面 ──
+function renderHero(){
+  const hero = $('hero');
+  if (!dataReady){ hero.hidden = true; return; }
+  hero.hidden = false;
+  const wants = wantRows();
+  if(!wants.length){ hero.innerHTML = '<div class="hero-lbl">今天試這個</div><div class="hero-title">待試清單清空了</div>'; hero.onclick=null; return; }
+  const r = wants[0];
+  const key = rowKey(r, DATA.indexOf(r));
+  const d = daysSince(r['收錄日期']);
+  hero.innerHTML = `<div class="hero-lbl">今天試這個</div>
+    <div class="hero-title">${esc(r['標題'])}</div>
+    <div class="hero-line">${esc(oneLiner(r))}</div>
+    ${d!==null ? `<div class="hero-meta">放了 ${d} 天，是放最久的一筆</div>` : ''}`;
+  hero.onclick = () => {
+    view = 'want';
+    expandedKeys.add(key);
+    syncTabs();
+    const card = cardByKey(key);
+    if (card) card.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'center' });
+  };
+}
+
+function signalText(r){
+  const st = statusOf(r);
+  if (st === '已封存') return '已封存';
+  if (isTried(r)){
+    if (r['嘗試日期']) return `${st === '已用在工作' ? '已用在工作' : '試過'} · ${r['嘗試日期']}`;
+    return st;
+  }
+  if (st === '不適合') return '不適合';
+  const d = daysSince(r['收錄日期']);
+  return (d !== null && d > 7) ? `放了 ${d} 天` : '想試';
+}
+
+function detailHtml(r, key){
+  const st = statusOf(r);
+  const busy = pendingRows.has(key);
+  const saved = String(r['心得筆記'] || '');
+  const note = noteDrafts.has(key) ? noteDrafts.get(key) : saved;
+  const dirty = note !== saved;
+  const meta = [r['來源平台'], r['作者'], r['收錄日期'] ? '收錄 ' + r['收錄日期'] : '', r['分類標籤']].filter(Boolean).join(' · ');
+  const k = esc(key);
+  return `<div class="detail" ${expandedKeys.has(key) ? '' : 'hidden'}>
+    ${r['可以怎麼用'] ? `<div class="d-lbl">可以怎麼用</div><div class="d-txt">${esc(r['可以怎麼用'])}</div>` : ''}
+    ${r['重點摘要'] ? `<div class="d-lbl">重點摘要</div><div class="d-txt">${esc(r['重點摘要'])}</div>` : ''}
+    <div class="d-lbl">心得筆記</div>
+    <textarea class="note" data-note="${k}" placeholder="試完在這裡寫一句…" aria-label="心得筆記">${esc(note)}</textarea>
+    <div class="note-row">
+      <span class="note-hint">${busy ? '' : (dirty ? '尚未儲存變更' : '')}</span>
+      <button type="button" class="note-save${dirty ? ' is-dirty' : ''}" data-note-save="${k}" ${busy ? 'disabled' : ''}>${busy ? '儲存中…' : '儲存心得'}</button>
     </div>
-    <div class="feed-wrap">
-      <div class="feed" id="list"></div>
+    ${meta ? `<div class="d-meta">${esc(meta)}</div>` : ''}
+    <div class="d-actions">
+      ${r['原始連結'] ? `<a class="src-btn" href="${esc(r['原始連結'])}" target="_blank" rel="noopener">開啟原始貼文</a>` : ''}
+      <div class="st-pills" role="group" aria-label="狀態">
+        ${STATUS_OPTS.map((s) => `<button type="button" class="st-pill${st === s ? ' is-on' : ''}" data-set-status="${esc(s)}" data-key="${k}" aria-pressed="${st === s}" ${busy ? 'disabled' : ''}>${esc(s)}</button>`).join('')}
+      </div>
+      ${st === '已封存'
+        ? `<button type="button" class="archive-btn" data-set-status="想試" data-key="${k}" ${busy ? 'disabled' : ''}>取消封存</button>`
+        : `<button type="button" class="archive-btn" data-set-status="已封存" data-key="${k}" ${busy ? 'disabled' : ''}>封存這筆</button>`}
     </div>
-  </main>
+  </div>`;
+}
 
-  <!-- Filter Bottom Sheet -->
-  <div class="sheet-backdrop" id="filterOverlay" hidden>
-    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="filterSheetTitle">
-      <div class="sheet-handle" aria-hidden="true"></div>
-      <div class="sheet-header">
-        <h2 id="filterSheetTitle">篩選條件</h2>
-        <button type="button" class="sheet-close" id="filterClose" aria-label="關閉篩選視窗">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-            <path d="M18 6L6 18M6 6l12 12"/>
-          </svg>
-        </button>
-      </div>
-      <div class="sheet-body">
-        <div class="sheet-sec">
-          <div class="sheet-lbl">用途</div>
-          <div class="seg" id="useSeg" role="group" aria-label="用途篩選">
-            <button type="button" data-use="" class="is-on" aria-pressed="true">全部</button>
-            <button type="button" data-use="工作" aria-pressed="false">工作</button>
-            <button type="button" data-use="副業" aria-pressed="false">副業</button>
-            <button type="button" data-use="兩者皆可" aria-pressed="false">兩者皆可</button>
-          </div>
-        </div>
-
-        <div class="sheet-sec">
-          <div class="sheet-lbl">狀態</div>
-          <div class="sheet-pills" id="sheetStatusPills" role="group" aria-label="狀態篩選">
-            <button type="button" class="pill is-on" data-status="">全部狀態</button>
-            <button type="button" class="pill" data-status="想試"><span class="dot dot-想試"></span>想試</button>
-            <button type="button" class="pill" data-status="試過了"><span class="dot dot-試過了"></span>試過了</button>
-            <button type="button" class="pill" data-status="已用在工作"><span class="dot dot-已用在工作"></span>已用在工作</button>
-            <button type="button" class="pill" data-status="不適合"><span class="dot dot-不適合"></span>不適合</button>
-          </div>
-        </div>
-
-        <div class="sheet-sec">
-          <div class="sheet-lbl">封存項目</div>
-          <button type="button" class="switch-row" id="showArchivedSwitch" aria-pressed="false">
-            <span>
-              <span class="switch-title">顯示已封存</span>
-              <span class="switch-sub" id="archivedCountHint"></span>
-            </span>
-            <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
-          </button>
-        </div>
-
-        <div class="sheet-sec" id="tagSection">
-          <div class="sheet-lbl">分類標籤</div>
-          <div class="sheet-pills" id="tagPills" aria-label="標籤篩選"></div>
-        </div>
-      </div>
-      <div class="sheet-foot">
-        <button type="button" class="btn-ghost" id="filterReset">重設</button>
-        <button type="button" class="btn-primary" id="filterApply">完成</button>
-      </div>
+function cardHtml(r){
+  const key = rowKey(r, DATA.indexOf(r));
+  const k = esc(key);
+  const cls = isArchived(r) ? ' is-archived' : (isTried(r) ? ' is-tried' : (statusOf(r) === '不適合' ? ' is-archived' : ''));
+  return `<article class="card${cls}" data-key="${k}">
+    <div class="card-main" data-open="${k}">
+      <div class="card-title">${esc(r['標題'])}</div>
+      <div class="card-line">${esc(oneLiner(r))}</div>
     </div>
-  </div>
-
-  <!-- Password Bottom Sheet -->
-  <div class="sheet-backdrop" id="pwOverlay" hidden>
-    <div class="sheet sheet-sm" role="dialog" aria-modal="true" aria-labelledby="pwTitle">
-      <div class="sheet-handle" aria-hidden="true"></div>
-      <div class="sheet-header">
-        <h3 id="pwTitle">輸入編輯密碼</h3>
-        <button type="button" class="sheet-close" id="pwClose" aria-label="關閉密碼視窗">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-            <path d="M18 6L6 18M6 6l12 12"/>
-          </svg>
-        </button>
-      </div>
-      <div class="sheet-body">
-        <p class="pw-hint">在網頁上更新狀態或儲存心得需要驗證密碼，通過後此裝置會自動記住。</p>
-        <input class="pw-input" id="pwInput" type="password" autocomplete="current-password" placeholder="請輸入密碼">
-        <div class="pw-error" id="pwError" hidden></div>
-      </div>
-      <div class="sheet-foot">
-        <button type="button" class="btn-ghost" id="pwCancel">取消</button>
-        <button type="button" class="btn-primary" id="pwOk">確認</button>
-      </div>
+    <div class="card-foot">
+      <span class="signal">${esc(signalText(r))}</span>
+      <button type="button" class="try-btn" data-set-status="試過了" data-key="${k}" ${isTried(r) || isArchived(r) || pendingRows.has(key) ? 'hidden' : ''}>試過了</button>
     </div>
-  </div>
+    ${detailHtml(r, key)}
+  </article>`;
+}
 
-  <div class="toast" id="toast" hidden role="status" aria-live="polite"></div>
-
-  <script>
-    const API_URL = 'https://script.google.com/macros/s/AKfycbzuutoTIaHlChYmNWFe9umWDLTpmaH73_G5XtO_2do-ijJLfF721Ut55hXHzeWklYWcVQ/exec';
-    const PW_KEY = 'kbEditPw';
-    const THEME_KEY = 'kbTheme';
-    const CACHE_KEY = 'kbCacheV1';
-    const SORT_KEY = 'kbSort';
-    const STATUS_OPTS = ['想試', '試過了', '已用在工作', '不適合'];
-    const TRIED_GROUP = '__tried'; // 統計列「已嘗試」= 試過了 + 已用在工作
-    const TRIED_SET = ['試過了', '已用在工作'];
-    const SORT_MODES = ['newest', 'stale', 'default'];
-    const DAY_MS = 86400000;
-
-    let DATA = [];
-    let filterTag = '';
-    let filterUse = '';
-    let filterStatus = '';
-    let showArchived = false;
-    let toastTimer = 0;
-    let toastHideTimer = 0;
-    let pwResolver = null;
-    let pwReturnFocus = null;
-    let filterReturnFocus = null;
-    let dataReady = false;     // 已有資料（快取或網路）可顯示
-    let lastSyncTs = 0;        // 最近一次成功同步的時間
-    let isOffline = false;     // 最近一次抓取失敗、正在顯示快取
-    let pin = null;            // { key, sig }：在篩選條件不變前，強制顯示這筆
-    let sortMode = 'default';
-    const expandedKeys = new Set();
-    const noteDrafts = new Map();
-    const pendingRows = new Set();     // 心得儲存中的列
-    const statusQueue = new Map();     // key -> { chain, count, latest }：背景狀態寫回佇列
-
-    const $ = (id) => document.getElementById(id);
-    const esc = (s) => String(s || '').replace(/[&<>"]/g, (c) => ({
-      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'
-    }[c]));
-    const linkify = (s) => esc(s).replace(
-      /(https?:\/\/[^\s，；、）)]+)/g,
-      '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>'
-    );
-    const tagsOf = (r) => String(r['分類標籤'] || '')
-      .split(/[,，、]/).map((t) => t.trim()).filter(Boolean);
-    const rowKey = (r, i) => String((r && (r['pageId'] || r['ID'])) || i);
-    const indexOfKey = (key) => DATA.findIndex((r, i) => rowKey(r, i) === key);
-    const cssEsc = (s) => (window.CSS && CSS.escape) ? CSS.escape(s) : String(s).replace(/["\\]/g, '\\$&');
-    const cardByKey = (key) => document.querySelector(`.item[data-key="${cssEsc(key)}"]`);
-    const reducedMotion = () => Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-    const isDesktop = () => Boolean(window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches);
-    const filterSig = () => JSON.stringify([$('q').value.trim(), filterTag, filterUse, filterStatus, showArchived]);
-
-    // 收錄日期 → 當地午夜時間戳；格式不明則回傳 null
-    function dateValue(s) {
-      const m = String(s || '').match(/(\d{4})\s*[-\/.年]\s*(\d{1,2})\s*[-\/.月]\s*(\d{1,2})/);
-      if (!m) return null;
-      const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-      return isNaN(d.getTime()) ? null : d.getTime();
+function visibleRows(){
+  const pinKey = (pin && pin.sig === filterSig()) ? pin.key : null;
+  if (view === 'want'){
+    const rows = wantRows();
+    if (pinKey && !rows.some((r) => rowKey(r, DATA.indexOf(r)) === pinKey)){
+      const j = indexOfKey(pinKey);
+      if (j >= 0) rows.unshift(DATA[j]);
     }
-    function daysSince(s) {
-      const t = dateValue(s);
-      if (t === null) return null;
-      const now = new Date();
-      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-      return Math.max(0, Math.round((today - t) / DAY_MS));
+    return rows;
+  }
+  const q = query.toLowerCase();
+  return sortByDate(DATA.filter((r, i) =>
+    (pinKey && rowKey(r, i) === pinKey) || !q || Object.values(r).join(' ').toLowerCase().includes(q)
+  ), -1);
+}
+
+function render(){
+  if (!dataReady) return;
+  // 保留正在編輯的心得欄焦點與游標
+  const a = document.activeElement;
+  let f = null;
+  if (a && a.matches && a.matches('textarea.note')) f = { key: a.getAttribute('data-note'), s: a.selectionStart, e: a.selectionEnd };
+
+  renderHero();
+  $('count').textContent = `想試 ${wantRows().length} 筆`;
+  const rows = visibleRows();
+  $('list').innerHTML = rows.length ? rows.map(cardHtml).join('') : '<div class="empty">這裡沒有東西</div>';
+
+  if (f){
+    const card = cardByKey(f.key);
+    const ta = card && card.querySelector('textarea.note');
+    if (ta && !ta.closest('.detail').hidden){
+      ta.focus({ preventScroll: true });
+      try { ta.setSelectionRange(f.s, f.e); } catch (err) {}
     }
-    function hhmm(ts) {
-      const d = new Date(ts);
-      const pad = (n) => String(n).padStart(2, '0');
-      const now = new Date();
-      const sameDay = d.toDateString() === now.toDateString();
-      return (sameDay ? '' : `${d.getMonth() + 1}/${d.getDate()} `) + `${pad(d.getHours())}:${pad(d.getMinutes())}`;
-    }
+  }
+}
 
-    const PLATFORM_ICONS = {
-      Facebook: '<svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path fill="#1877F2" d="M24 12.07C24 5.4 18.63 0 12 0S0 5.4 0 12.07C0 18.1 4.39 23.09 10.13 24v-8.44H7.08v-3.49h3.05V9.41c0-3.02 1.8-4.7 4.54-4.7 1.32 0 2.7.24 2.7.24v2.97h-1.52c-1.5 0-1.97.93-1.97 1.89v2.26h3.34l-.53 3.49h-2.81V24C19.61 23.09 24 18.1 24 12.07z"/></svg>',
-      Instagram: '<svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path fill="#D62976" d="M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5zm5 5.2A4.8 4.8 0 1 0 16.8 12 4.8 4.8 0 0 0 12 7.2zm0 7.9A3.1 3.1 0 1 1 15.1 12 3.1 3.1 0 0 1 12 15.1zM18.4 6a1.1 1.1 0 1 0 1.1 1.1A1.1 1.1 0 0 0 18.4 6z"/></svg>',
-      Threads: '<svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.3 11.3c-.1-2.3-1.4-3.6-3.9-3.7-1.7-.1-3.2.6-3.7 1.8l1.5.7c.3-.7 1.1-1.1 2.2-1.1 1.4.1 2.1.7 2.2 2.2-1-.2-2-.2-3.1 0-2.3.3-3.8 1.6-3.6 3.6.1 1.5 1.2 2.6 2.9 2.6 1.4 0 2.5-.6 3.1-1.7.3.9.8 1.4 1.7 1.5v-1.6c-.3 0-.5-.2-.6-.6v-4.7zm-3.6 4.6c-1 0-1.6-.5-1.6-1.3 0-1.1.8-1.6 2.4-1.8 1-.1 1.8 0 2.5.2-.2 1.8-1.4 2.9-3.3 2.9z"/></svg>',
-      YouTube: '<svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path fill="#E02424" d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8zM9.6 15.6V8.4L15.8 12l-6.2 3.6z"/></svg>',
-      X: '<svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.2 2h3.2l-7 8 8.2 12h-6.4l-5-6.6L5.6 22H2.4l7.5-8.6L2 2h6.6l4.5 6L18.2 2zm-1.1 17.8h1.8L7 4.1H5.1l12 15.7z"/></svg>',
-      Twitter: '<svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.2 2h3.2l-7 8 8.2 12h-6.4l-5-6.6L5.6 22H2.4l7.5-8.6L2 2h6.6l4.5 6L18.2 2zm-1.1 17.8h1.8L7 4.1H5.1l12 15.7z"/></svg>',
-      LinkedIn: '<svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path fill="#0A66C2" d="M4.98 3.5A2.5 2.5 0 1 1 5 8.5a2.5 2.5 0 0 1-.02-5zM3.5 9h3v12h-3zM9 9h2.9v1.6h.04c.4-.8 1.4-1.7 2.9-1.7 3.1 0 3.7 2 3.7 4.6V21h-3v-6.5c0-1.6 0-3.6-2.2-3.6s-2.5 1.7-2.5 3.5V21H9z"/></svg>'
-    };
+function renderLoading(){
+  $('hero').hidden = true;
+  $('list').innerHTML = '<div class="empty">載入中…</div>';
+}
+function renderError(msg){
+  $('hero').hidden = true;
+  $('count').textContent = '';
+  $('list').innerHTML = `<div class="empty">資料讀取失敗<br><small>${esc(msg)}</small><br>
+    <button type="button" class="retry-btn" id="retryBtn">再試一次</button></div>`;
+}
 
-    function platformIcon(name) {
-      const lower = String(name || '').toLowerCase();
-      const key = Object.keys(PLATFORM_ICONS).find((k) => lower.includes(k.toLowerCase()));
-      return PLATFORM_ICONS[key] || '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" stroke-width="1.6"/></svg>';
-    }
+function syncTabs(){
+  $('tabWant').classList.toggle('is-on', view==='want');
+  $('tabAll').classList.toggle('is-on', view==='all');
+  $('tabWant').setAttribute('aria-pressed', view==='want');
+  $('tabAll').setAttribute('aria-pressed', view==='all');
+  $('q').hidden = view!=='all';
+  render();
+}
 
-    function oneLiner(r) {
-      const text = String(r['重點摘要'] || '').replace(/\s+/g, ' ').trim();
-      if (!text) return '';
-      const match = text.match(/^.+?[。！？]/);
-      let line = (match && match[0].length >= 10) ? match[0] : text;
-      if (line.length > 48) {
-        line = line.slice(0, 46).replace(/[，、；：,\s]+$/, '') + '…';
-      }
-      return line;
-    }
+// ── 同步狀態：平常不顯示，離線或用快取時才出現 ──
+function updateSyncMeta(){
+  const el = $('syncMeta');
+  let text = '';
+  if (dataReady && isOffline){
+    text = lastSyncTs ? `離線中・顯示快取資料（上次同步 ${hhmm(lastSyncTs)}）` : '離線中・顯示快取資料';
+  } else if (dataReady && fromCache){
+    text = (lastSyncTs ? `顯示快取資料（上次同步 ${hhmm(lastSyncTs)}）` : '顯示快取資料') + (isFetching ? '・同步中…' : '');
+  }
+  el.textContent = text;
+  el.hidden = !text;
+  $('headGap').hidden = Boolean(text);
+}
 
-    function getFilteredRows() {
-      const q = $('q').value.trim().toLowerCase();
-      const pinKey = (pin && pin.sig === filterSig()) ? pin.key : null;
-      return DATA.filter((r, i) => {
-        if (pinKey && rowKey(r, i) === pinKey) return true;
-        const st = r['狀態'];
-        const archived = st === '已封存';
-        if (archived && !showArchived) return false;
-        const statusOk = !filterStatus ||
-          (filterStatus === TRIED_GROUP ? TRIED_SET.includes(st) : st === filterStatus);
-        return (!q || Object.values(r).join(' ').toLowerCase().includes(q)) &&
-          (!filterTag || tagsOf(r).includes(filterTag)) &&
-          (!filterUse || r['用途'] === filterUse) &&
-          statusOk;
-      });
-    }
+// ── 本地快取（kbCacheV1）：{ ts, data } ──
+function readCache(){
+  try {
+    const c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
+    if (c && Array.isArray(c.data)) return c;
+  } catch (err) {}
+  return null;
+}
+function persistCache(){
+  // 還有寫回在途時不存，避免把未確認的樂觀狀態寫進快取；佇列清空時會再存一次
+  if (!dataReady || !lastSyncTs || statusQueue.size || pendingRows.size) return;
+  try { localStorage.setItem(CACHE_KEY, JSON.stringify({ ts: lastSyncTs, data: DATA })); } catch (err) {}
+}
+// 背景寫回還沒結束的狀態，重新蓋回新抓到的資料上
+function reapplyPendingStatus(rows){
+  statusQueue.forEach((q, key) => {
+    const i = rows.findIndex((r, j) => rowKey(r, j) === key);
+    if (i >= 0 && rows[i]['狀態'] !== q.latest) rows[i] = Object.assign({}, rows[i], { '狀態': q.latest });
+  });
+}
 
-    function sortRows(rows) {
-      if (sortMode === 'default') return rows;
-      const idx = new Map(DATA.map((r, i) => [r, i]));
-      const meta = rows.map((r) => ({ r, i: idx.get(r), t: dateValue(r['收錄日期']) }));
-      const byDate = (a, b, dir) => {
-        if (a.t === null && b.t === null) return a.i - b.i;
-        if (a.t === null) return 1;      // 沒日期的排最後
-        if (b.t === null) return -1;
-        return (a.t - b.t) * dir || a.i - b.i;
-      };
-      if (sortMode === 'newest') {
-        meta.sort((a, b) => byDate(a, b, -1));
-      } else {
-        // 最久未試：「想試」依收錄日期由舊到新排最前，其餘依日期由舊到新接在後
-        meta.sort((a, b) => {
-          const ga = a.r['狀態'] === '想試' ? 0 : 1;
-          const gb = b.r['狀態'] === '想試' ? 0 : 1;
-          return (ga - gb) || byDate(a, b, 1);
-        });
-      }
-      return meta.map((m) => m.r);
-    }
-
-    function setStats() {
-      const active = DATA.filter((r) => r['狀態'] !== '已封存');
-      const want = active.filter((r) => r['狀態'] === '想試').length;
-      const tried = active.filter((r) => TRIED_SET.includes(r['狀態'])).length;
-      const archived = DATA.filter((r) => r['狀態'] === '已封存').length;
-
-      const box = $('stats');
-      if (!box.querySelector('button[data-stat]')) {
-        box.innerHTML = `
-          <button type="button" class="stat" data-stat="all" title="清除狀態篩選" aria-pressed="false">
-            <span class="stat-num"></span><span class="stat-label">總數</span>
-          </button>
-          <button type="button" class="stat" data-stat="want" title="只看想試" aria-pressed="false">
-            <span class="stat-num"></span><span class="stat-label">想試</span>
-          </button>
-          <button type="button" class="stat" data-stat="tried" title="只看試過了＋已用在工作" aria-pressed="false">
-            <span class="stat-num"></span><span class="stat-label">已嘗試</span>
-          </button>
-          <button type="button" class="stat" data-stat="archived" title="只看已封存" aria-pressed="false">
-            <span class="stat-num"></span><span class="stat-label">封存</span>
-          </button>`;
-      }
-      const states = {
-        all: [active.length, !filterStatus],
-        want: [want, filterStatus === '想試'],
-        tried: [tried, filterStatus === TRIED_GROUP],
-        archived: [archived, filterStatus === '已封存' && showArchived]
-      };
-      Object.keys(states).forEach((k) => {
-        const btn = box.querySelector(`button[data-stat="${k}"]`);
-        if (!btn) return;
-        btn.querySelector('.stat-num').textContent = String(states[k][0]);
-        btn.classList.toggle('is-active', states[k][1]);
-        btn.setAttribute('aria-pressed', states[k][1] ? 'true' : 'false');
-      });
-
-      $('archivedCountHint').textContent = archived ? `（${archived} 筆）` : '（目前 0 筆）';
-    }
-
-    function buildTagPills() {
-      const counts = new Map();
-      DATA.forEach((r) => {
-        tagsOf(r).forEach((t) => counts.set(t, (counts.get(t) || 0) + 1));
-      });
-      const all = [...counts.keys()].sort((a, b) => a.localeCompare(b, 'zh-Hant'));
-      const box = $('tagPills');
-      $('tagSection').hidden = !all.length;
-      if (!all.length) {
-        box.innerHTML = '';
-        return;
-      }
-      box.innerHTML = `<button type="button" class="pill${filterTag ? '' : ' is-on'}" data-tag="">全部標籤</button>` +
-        all.map((t) => `<button type="button" class="pill${filterTag === t ? ' is-on' : ''}" data-tag="${esc(t)}">${esc(t)}<span class="tag-count">${counts.get(t)}</span></button>`).join('');
-    }
-
-    function syncFilterControls() {
-      // Status pills (sticky bar + sheet)
-      [...$('statusStrip').querySelectorAll('button[data-status]'),
-        ...$('sheetStatusPills').querySelectorAll('button[data-status]')].forEach((b) => {
-        const on = (b.getAttribute('data-status') || '') === filterStatus;
-        b.classList.toggle('is-on', on);
-        b.setAttribute('aria-pressed', on ? 'true' : 'false');
-      });
-
-      // Use segmented control（aria-pressed 按鈕組）
-      [...$('useSeg').querySelectorAll('button[data-use]')].forEach((b) => {
-        const on = (b.getAttribute('data-use') || '') === filterUse;
-        b.classList.toggle('is-on', on);
-        b.setAttribute('aria-pressed', on ? 'true' : 'false');
-      });
-
-      // Sort select
-      if ($('sortSel').value !== sortMode) $('sortSel').value = sortMode;
-
-      // Archived toggles
-      $('showArchivedQuick').classList.toggle('is-on', showArchived);
-      $('showArchivedQuick').setAttribute('aria-pressed', showArchived ? 'true' : 'false');
-      $('showArchivedSwitch').setAttribute('aria-pressed', showArchived ? 'true' : 'false');
-
-      // Filter button badge (counts 用途 + 標籤 + 顯示封存)
-      const secondaryCount = (filterUse ? 1 : 0) + (filterTag ? 1 : 0) + (showArchived ? 1 : 0);
-      $('openFilterBtn').classList.toggle('has-active', secondaryCount > 0);
-      $('filterBadge').textContent = String(secondaryCount);
-      $('filterBadge').hidden = secondaryCount === 0;
-
-      // Active secondary chips under sticky strip
-      const chips = [];
-      if (filterStatus === TRIED_GROUP || filterStatus === '已封存') {
-        const label = filterStatus === TRIED_GROUP ? '已嘗試（試過了＋已用在工作）' : '只看已封存';
-        chips.push(`<button type="button" class="chip" data-clear="status" aria-label="清除狀態篩選：${label}">狀態：${label}<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg></button>`);
-      }
-      if (filterUse) {
-        chips.push(`<button type="button" class="chip" data-clear="use">用途：${esc(filterUse)}<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg></button>`);
-      }
-      if (filterTag) {
-        chips.push(`<button type="button" class="chip" data-clear="tag">標籤：${esc(filterTag)}<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg></button>`);
-      }
-      if (chips.length) {
-        chips.push('<button type="button" class="chip-reset" id="resetChips">全部重設</button>');
-        $('activeChips').innerHTML = chips.join('');
-        $('activeChips').hidden = false;
-      } else {
-        $('activeChips').innerHTML = '';
-        $('activeChips').hidden = true;
-      }
-
-      // Search clear button
-      $('clearQ').hidden = !$('q').value;
-
-      // Update sheet apply button with live count
-      const matched = getFilteredRows().length;
-      $('filterApply').textContent = `查看結果（${matched} 筆）`;
-
-      // Keep stat bar highlights synced
-      if (dataReady) setStats();
-    }
-
-    function cardHtml(r, i) {
-      const key = rowKey(r, i);
-      const isOpen = expandedKeys.has(key);
-      const isBusy = pendingRows.has(key);
-      const st = r['狀態'] || '';
-      const allTags = tagsOf(r);
-      const shownTags = allTags.slice(0, 3);
-      const extraTagCount = allTags.length - shownTags.length;
-
-      const date = r['收錄日期'] || '';
-      const author = r['作者'] || '';
-      const platform = r['來源平台'] || '';
-      const metaText = [date, author].filter(Boolean).join(' · ') || platform;
-      const dustDays = st === '想試' ? daysSince(date) : null;
-      const dustHtml = (dustDays !== null && dustDays > 7)
-        ? `<span class="dust-tag${dustDays > 30 ? ' is-old' : ''}">放了 ${dustDays} 天</span>`
-        : '';
-
-      const ol = oneLiner(r);
-      const hasFullSummary = Boolean(String(r['重點摘要'] || '').trim());
-      const archived = st === '已封存';
-      const tried = st === '試過了' || st === '已用在工作';
-
-      const savedNote = String(r['心得筆記'] || '');
-      const currentNote = noteDrafts.has(key) ? noteDrafts.get(key) : savedNote;
-      const isDirty = noteDrafts.has(key) && currentNote !== savedNote;
-
-      return `<article class="item${isOpen ? ' is-open' : ''}" data-status="${esc(st)}" data-i="${i}" data-key="${esc(key)}">
-        <div class="item-summary" data-card-tap="${i}">
-          <div class="item-head">
-            <div class="item-head-left">
-              ${st ? `<span class="badge badge-${esc(st)}"><span class="dot dot-${esc(st)}"></span>${esc(st)}</span>` : ''}
-              ${shownTags.map((t) => `<span class="tag">${esc(t)}</span>`).join('')}
-              ${extraTagCount > 0 ? `<span class="tag-more">+${extraTagCount}</span>` : ''}
-            </div>
-            <button type="button" class="expand-btn" data-toggle="${i}" aria-expanded="${isOpen ? 'true' : 'false'}" aria-controls="detail-${i}" aria-label="${isOpen ? '收合詳細內容' : '展開詳細內容'}">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M6 9l6 6 6-6"/>
-              </svg>
-            </button>
-          </div>
-          <h2 class="item-title">${esc(r['標題'] || '未命名條目')}</h2>
-          ${ol ? `<p class="oneliner${hasFullSummary ? ' has-full' : ''}">${esc(ol)}</p>` : ''}
-        </div>
-
-        <div class="item-foot">
-          <div class="item-meta" title="${esc([platform, date, author].filter(Boolean).join(' · '))}">
-            <span class="platform-icon">${platformIcon(platform)}</span>
-            <span class="meta-text">${esc(metaText)}</span>
-            ${dustHtml}
-          </div>
-          <div class="quick-actions">
-            ${archived
-              ? `<button type="button" class="act-btn act-btn-unarch" data-quick="想試" data-i="${i}"${isBusy ? ' disabled' : ''}>${isBusy ? '處理中…' : '取消封存'}</button>`
-              : `${tried ? '' : `<button type="button" class="act-btn act-btn-try" data-quick="試過了" data-i="${i}"${isBusy ? ' disabled' : ''}>
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>
-                  <span>試過了</span>
-                </button>`}<button type="button" class="act-btn" data-quick="已封存" data-i="${i}"${isBusy ? ' disabled' : ''}>封存</button>`}
-          </div>
-        </div>
-
-        <div class="item-detail-wrap" id="detail-${i}">
-          <div class="item-detail-inner">
-            <div class="detail-body">
-              ${hasFullSummary ? `<div class="detail-block">
-                <div class="detail-lbl">重點摘要</div>
-                <div class="detail-txt">${linkify(r['重點摘要'])}</div>
-              </div>` : ''}
-
-              ${r['可以怎麼用'] ? `<div class="detail-block">
-                <div class="detail-lbl">可以怎麼用</div>
-                <div class="detail-txt">${linkify(r['可以怎麼用'])}</div>
-              </div>` : ''}
-
-              ${(r['嘗試日期'] || r['用途'] || extraTagCount > 0) ? `<div class="detail-block">
-                <div class="detail-info-row">
-                  ${r['用途'] ? `<span><strong>用途</strong>${esc(r['用途'])}</span>` : ''}
-                  ${r['嘗試日期'] ? `<span><strong>嘗試日期</strong>${esc(r['嘗試日期'])}</span>` : ''}
-                </div>
-                ${extraTagCount > 0 ? `<div class="detail-meta-pills">${allTags.map((t) => `<span class="tag">${esc(t)}</span>`).join('')}</div>` : ''}
-              </div>` : ''}
-
-              <div class="detail-block">
-                <label class="detail-lbl" for="note-${i}">心得筆記</label>
-                <textarea class="note-area" id="note-${i}" data-note-input="${i}" rows="3" placeholder="寫下實際測試或導入後的想法…">${esc(currentNote)}</textarea>
-                <div class="note-actions">
-                  <span class="note-hint">${isDirty ? '尚未儲存變更' : ''}</span>
-                  <button type="button" class="note-save-btn${isDirty ? ' is-dirty' : ''}" data-note-save="${i}"${isBusy ? ' disabled' : ''}>${isBusy ? '儲存中…' : '儲存心得'}</button>
-                </div>
-              </div>
-
-              ${r['備註'] ? `<div class="detail-block">
-                <div class="detail-lbl">備註</div>
-                <div class="detail-txt">${linkify(r['備註'])}</div>
-              </div>` : ''}
-
-              <div class="detail-block">
-                <div class="detail-lbl">狀態</div>
-                <div class="status-pills">
-                  ${STATUS_OPTS.map((o) => `<button type="button" class="pill${st === o ? ' is-on' : ''}" data-set-status="${o}" data-i="${i}"${isBusy ? ' disabled' : ''}><span class="dot dot-${o}"></span>${o}</button>`).join('')}
-                </div>
-              </div>
-
-              <div class="detail-footer">
-                ${r['原始連結'] ? `<a class="src-btn" href="${esc(r['原始連結'])}" target="_blank" rel="noopener noreferrer">
-                  <span>開啟原始貼文</span>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg>
-                </a>` : ''}
-                <button type="button" class="collapse-btn" data-toggle="${i}">收合</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </article>`;
-    }
-
-    // 記下列表內目前聚焦的元素，重繪後還原（避免背景同步/樂觀更新把焦點弄丟）
-    function captureListFocus(el) {
-      const a = el || document.activeElement;
-      if (!a || !$('list').contains(a)) return null;
-      const item = a.closest('.item');
-      if (!item) return null;
-      const attrs = ['data-quick', 'data-set-status', 'data-note-save', 'data-note-input', 'data-toggle'];
-      const name = attrs.find((n) => a.hasAttribute(n));
-      if (!name) return null;
-      let sel = `${a.tagName.toLowerCase()}${a.classList[0] ? '.' + a.classList[0] : ''}[${name}`;
-      if (name === 'data-quick' || name === 'data-set-status') sel += `="${cssEsc(a.getAttribute(name))}"`;
-      sel += ']';
-      return {
-        el: a,
-        key: item.getAttribute('data-key'),
-        sel,
-        start: a.tagName === 'TEXTAREA' ? a.selectionStart : null,
-        end: a.tagName === 'TEXTAREA' ? a.selectionEnd : null
-      };
-    }
-    function restoreListFocus(f) {
-      if (!f) return false;
-      let target = f.el && f.el.isConnected ? f.el : null;
-      if (!target) {
-        const card = cardByKey(f.key);
-        target = card ? card.querySelector(f.sel) : null;
-      }
-      if (!target || target.disabled) return false;
-      target.focus({ preventScroll: true });
-      if (f.start !== null && typeof target.setSelectionRange === 'function') {
-        try { target.setSelectionRange(f.start, f.end); } catch (err) {}
-      }
-      return document.activeElement === target;
-    }
-
-    function render() {
-      const focusState = captureListFocus();
-      syncFilterControls();
-      const q = $('q').value.trim();
-      const rows = sortRows(getFilteredRows());
-      const filtered = Boolean(q || filterTag || filterUse || filterStatus);
-
-      if (dataReady && DATA.length) {
-        $('resultBar').hidden = false;
-        $('resultCount').textContent = filtered || showArchived
-          ? `符合 ${rows.length} 筆`
-          : `共 ${rows.length} 筆`;
-      } else {
-        $('resultBar').hidden = true;
-      }
-
-      if (!rows.length) {
-        const hiddenArch = !showArchived && DATA.some((r) => r['狀態'] === '已封存');
-        const hint = !DATA.length
-          ? '目前知識庫還沒有任何收錄條目。'
-          : hiddenArch && !filtered
-            ? '所有項目目前皆已封存，開啟「顯示封存」即可瀏覽。'
-            : '找不到符合條件的條目，試試放寬篩選或更換關鍵字。';
-        const actionHtml = filtered
-          ? '<button type="button" class="state-btn" id="clearFilters">清除篩選</button>'
-          : (hiddenArch ? '<button type="button" class="state-btn" id="revealArchived">顯示封存項目</button>' : '');
-
-        $('list').innerHTML = `<div class="state">
-          <div class="state-icon" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="11" cy="11" r="7"/>
-              <path d="M20 20l-3.5-3.5"/>
-            </svg>
-          </div>
-          <h3>沒有符合的項目</h3>
-          <p>${hint}</p>
-          ${actionHtml}
-        </div>`;
-        return;
-      }
-
-      const idx = new Map(DATA.map((r, i) => [r, i]));
-      $('list').innerHTML = rows.map((r) => cardHtml(r, idx.get(r))).join('');
-      if (focusState && !focusState.el.isConnected) restoreListFocus(focusState);
-    }
-
-    function renderSkeletons() {
-      const skel = `<div class="skel-item">
-        <div class="skel-row"><div class="skel-block skel-badge"></div><div class="skel-block skel-tag"></div><div class="skel-block skel-tag"></div></div>
-        <div class="skel-block skel-title"></div>
-        <div class="skel-block skel-line"></div>
-        <div class="skel-foot">
-          <div class="skel-block skel-meta"></div>
-          <div class="skel-btns"><div class="skel-block skel-btn"></div><div class="skel-block skel-btn"></div></div>
-        </div>
-      </div>`;
-      $('resultBar').hidden = true;
-      $('list').innerHTML = skel + skel + skel + skel;
-    }
-
-    // 本地快取（kbCacheV1）：{ ts, data }
-    function readCache() {
-      try {
-        const c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
-        if (c && Array.isArray(c.data)) return c;
-      } catch (err) {}
-      return null;
-    }
-    function persistCache() {
-      // 還有寫回在途時不存，避免把未確認的樂觀狀態寫進快取；佇列清空時會再存一次
-      if (!dataReady || !lastSyncTs || statusQueue.size || pendingRows.size) return;
-      try {
-        localStorage.setItem(CACHE_KEY, JSON.stringify({ ts: lastSyncTs, data: DATA }));
-      } catch (err) {}
-    }
-    function updateSyncMeta() {
-      const el = $('syncMeta');
-      if (!lastSyncTs) {
-        el.hidden = true;
-        return;
-      }
-      el.hidden = false;
-      el.classList.toggle('is-offline', isOffline);
-      el.textContent = isOffline
-        ? `離線中・顯示快取資料（上次同步 ${hhmm(lastSyncTs)}）`
-        : `上次同步 ${hhmm(lastSyncTs)}`;
-    }
-    // 背景寫回還沒結束的狀態，重新蓋回新抓到的資料上
-    function reapplyPendingStatus(rows) {
-      statusQueue.forEach((q, key) => {
-        const i = rows.findIndex((r, j) => rowKey(r, j) === key);
-        if (i >= 0 && rows[i]['狀態'] !== q.latest) rows[i] = Object.assign({}, rows[i], { '狀態': q.latest });
-      });
-    }
-
-    function loadData(isManual) {
-      $('refreshBtn').classList.add('is-loading');
-      if (!dataReady) renderSkeletons();
-      fetch(API_URL + '?format=json', { redirect: 'follow', cache: 'no-store' })
-        .then((r) => {
-          if (!r.ok) throw new Error('HTTP ' + r.status);
-          return r.json();
-        })
-        .then((d) => {
-          const fresh = Array.isArray(d) ? d : [];
-          reapplyPendingStatus(fresh);
-          const changed = !dataReady || JSON.stringify(fresh) !== JSON.stringify(DATA);
-          lastSyncTs = Date.now();
-          isOffline = false;
-          if (changed) {
-            DATA = fresh;
-            dataReady = true;
-            setStats();
-            buildTagPills();
-            render();
-          }
-          updateSyncMeta();
-          persistCache();
-          if (isManual) showToast(changed ? '已重新同步最新資料' : '資料已是最新');
-        })
-        .catch((e) => {
-          const msg = (e && e.message) ? e.message : String(e || '無法連線到伺服器');
-          if (dataReady) {
-            // 有快取：保留畫面，只顯示離線提示
-            isOffline = true;
-            updateSyncMeta();
-            showToast(isManual ? '同步失敗，目前顯示快取資料：' + msg : '無法連線，先顯示快取資料');
-            return;
-          }
-          // 沒有任何資料可顯示：維持原本的整頁錯誤狀態
-          $('stats').innerHTML = '<div class="stat-error">資料讀取失敗</div>';
-          $('resultBar').hidden = true;
-          $('list').innerHTML = `<div class="state">
-            <div class="state-icon" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 9v4M12 17h.01"/>
-                <path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>
-              </svg>
-            </div>
-            <h3>資料讀取失敗</h3>
-            <p>${esc(msg)}</p>
-            <button type="button" class="state-btn" id="retryBtn">再試一次</button>
-          </div>`;
-        })
-        .finally(() => {
-          $('refreshBtn').classList.remove('is-loading');
-        });
-    }
-
-    function resetAllFilters() {
-      filterTag = '';
-      filterUse = '';
-      filterStatus = '';
-      showArchived = false;
-      $('q').value = '';
-      buildTagPills();
-      render();
-    }
-
-    function toggleExpand(i) {
-      const r = DATA[i];
-      if (!r) return;
-      const key = rowKey(r, i);
-      const willOpen = !expandedKeys.has(key);
-      if (willOpen) expandedKeys.add(key);
-      else expandedKeys.delete(key);
-
-      const card = document.querySelector(`.item[data-i="${i}"]`);
-      if (!card) return;
-      card.classList.toggle('is-open', willOpen);
-      const btn = card.querySelector('.expand-btn');
-      if (btn) {
-        btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
-        btn.setAttribute('aria-label', willOpen ? '收合詳細內容' : '展開詳細內容');
-      }
-    }
-
-    // Sheet helpers
-    function setSheetOpen(overlayId, open) {
-      const el = $(overlayId);
-      if (open) {
-        el.hidden = false;
-        document.body.classList.add('sheet-open');
-        requestAnimationFrame(() => el.classList.add('is-visible'));
-      } else {
-        el.classList.remove('is-visible');
-        setTimeout(() => {
-          if (!el.classList.contains('is-visible')) el.hidden = true;
-          if ($('filterOverlay').hidden && $('pwOverlay').hidden) {
-            document.body.classList.remove('sheet-open');
-          }
-        }, 200);
-      }
-    }
-
-    // 對話框關閉後把焦點還給打開它的按鈕（若焦點已被移到別處就不搶）
-    function returnFocus(target) {
-      if (!target) return;
-      setTimeout(() => {
-        const a = document.activeElement;
-        const free = !a || a === document.body || a === document.documentElement ||
-          Boolean(a.closest && a.closest('.sheet-backdrop'));
-        if (!free) return;
-        if (target.list) restoreListFocus(target.list);
-        else if (target.el && target.el.isConnected) target.el.focus({ preventScroll: true });
-      }, 0);
-    }
-    function captureOpener() {
-      const a = document.activeElement;
-      if (!a || a === document.body) return null;
-      return { el: a, list: captureListFocus(a) };
-    }
-
-    function openFilterSheet() {
-      filterReturnFocus = captureOpener() || { el: $('openFilterBtn') };
-      syncFilterControls();
-      setSheetOpen('filterOverlay', true);
-      setTimeout(() => $('filterClose').focus({ preventScroll: true }), 60);
-    }
-    function closeFilterSheet() {
-      if ($('filterOverlay').hidden) return;
-      setSheetOpen('filterOverlay', false);
-      const target = filterReturnFocus;
-      filterReturnFocus = null;
-      returnFocus(target);
-    }
-
-    // Password & Write-back
-    function getStoredPw() {
-      try { return localStorage.getItem(PW_KEY) || ''; } catch (err) { return ''; }
-    }
-    function setStoredPw(pw) {
-      try {
-        if (pw) localStorage.setItem(PW_KEY, pw);
-        else localStorage.removeItem(PW_KEY);
-      } catch (err) {}
-    }
-
-    function hideToast() {
-      const el = $('toast');
-      clearTimeout(toastTimer);
-      el.classList.remove('is-show');
-      clearTimeout(toastHideTimer);
-      toastHideTimer = setTimeout(() => {
-        if (!el.classList.contains('is-show')) el.hidden = true;
-      }, 200);
-    }
-
-    // opts: { duration, actionLabel, onAction }
-    function showToast(msg, opts) {
-      const o = opts || {};
-      const el = $('toast');
-      el.innerHTML = '';
-      const text = document.createElement('span');
-      text.className = 'toast-msg';
-      text.textContent = msg;
-      el.appendChild(text);
-      const hasAction = Boolean(o.actionLabel && typeof o.onAction === 'function');
-      el.classList.toggle('has-action', hasAction);
-      if (hasAction) {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'toast-action';
-        btn.textContent = o.actionLabel;
-        btn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          hideToast();
-          o.onAction();
-        });
-        el.appendChild(btn);
-      }
-      clearTimeout(toastHideTimer);
-      el.hidden = false;
-      requestAnimationFrame(() => el.classList.add('is-show'));
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(hideToast, o.duration || 2400);
-    }
-
-    function apiPost(payload) {
-      return fetch(API_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(payload),
-        redirect: 'follow'
-      }).then((r) => {
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        return r.json();
-      });
-    }
-
-    function closePassword(value) {
-      setSheetOpen('pwOverlay', false);
-      $('pwInput').value = '';
-      $('pwError').hidden = true;
-      const resolve = pwResolver;
-      pwResolver = null;
-      const target = pwReturnFocus;
-      pwReturnFocus = null;
-      if (resolve) resolve(value);
-      returnFocus(target);
-    }
-
-    function openPasswordDialog() {
-      // 若已有對話框在等，沿用同一個（避免兩個寫回同時要密碼時互相覆蓋 resolver）
-      if (pwResolver) {
-        const prev = pwResolver;
-        return new Promise((resolve) => {
-          pwResolver = (v) => { prev(v); resolve(v); };
-        });
-      }
-      return new Promise((resolve) => {
-        pwResolver = resolve;
-        pwReturnFocus = captureOpener();
-        $('pwInput').value = '';
-        $('pwError').hidden = true;
-        $('pwError').textContent = '';
-        setSheetOpen('pwOverlay', true);
-        setTimeout(() => $('pwInput').focus(), 120);
-      });
-    }
-
-    function ensurePassword() {
-      const existing = getStoredPw();
-      if (existing) return Promise.resolve(existing);
-      return openPasswordDialog();
-    }
-
-    function submitPassword() {
-      const pw = $('pwInput').value;
-      if (!pw) {
-        $('pwError').textContent = '請輸入密碼';
-        $('pwError').hidden = false;
-        return;
-      }
-      $('pwOk').disabled = true;
-      $('pwOk').textContent = '驗證中…';
-      apiPost({ password: pw, action: 'check' })
-        .then((res) => {
-          if (res && res.ok) {
-            setStoredPw(pw);
-            closePassword(pw);
-            return;
-          }
-          const msg = (res && res.error) ? res.error : '密碼錯誤';
-          if (msg === '密碼錯誤') setStoredPw('');
-          $('pwError').textContent = msg;
-          $('pwError').hidden = false;
-        })
-        .catch((err) => {
-          $('pwError').textContent = (err && err.message) ? err.message : '無法驗證密碼';
-          $('pwError').hidden = false;
-        })
-        .finally(() => {
-          $('pwOk').disabled = false;
-          $('pwOk').textContent = '確認';
-        });
-    }
-
-    // 用伺服器回傳的列取代本地資料（保留 pageId，並蓋回尚未寫完的樂觀狀態）
-    function replaceRow(key, row) {
-      const i = indexOfKey(key);
-      if (i < 0 || !row) return;
-      const next = Object.assign({}, row);
-      if (!next['pageId'] && DATA[i]['pageId']) next['pageId'] = DATA[i]['pageId'];
-      const q = statusQueue.get(key);
-      if (q && q.count > 0) next['狀態'] = q.latest;
-      DATA[i] = next;
-    }
-
-    function refreshAfterLocalChange() {
-      setStats();
-      buildTagPills();
-      render();
-    }
-
-    // ── 心得：維持等回應的流程，成功/失敗都 toast ──
-    function saveNote(i, text, retry) {
-      const r = DATA[i];
-      if (!r || !r['pageId']) {
-        showToast('這筆資料沒有 Notion 頁面 ID，無法更新');
-        return Promise.resolve();
-      }
-      const key = rowKey(r, i);
-      if (pendingRows.has(key) && !retry) return Promise.resolve();
-
-      return ensurePassword().then((pw) => {
-        if (!pw) return;
-        pendingRows.add(key);
+function loadData(){
+  if (!dataReady) renderLoading();
+  isFetching = true;
+  updateSyncMeta();
+  fetch(API_URL + '?format=json', { redirect: 'follow', cache: 'no-store' })
+    .then((r) => {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    })
+    .then((d) => {
+      const fresh = Array.isArray(d) ? d : [];
+      reapplyPendingStatus(fresh);
+      const changed = !dataReady || JSON.stringify(fresh) !== JSON.stringify(DATA);
+      lastSyncTs = Date.now();
+      isOffline = false;
+      fromCache = false;
+      if (changed){
+        DATA = fresh;
+        dataReady = true;
         render();
+      }
+      persistCache();
+    })
+    .catch((e) => {
+      const msg = (e && e.message) ? e.message : String(e || '無法連線到伺服器');
+      if (dataReady){
+        // 有快取：保留畫面，只顯示離線提示
+        isOffline = true;
+        showToast('無法連線，先顯示快取資料');
+        return;
+      }
+      renderError(msg);
+    })
+    .finally(() => {
+      isFetching = false;
+      updateSyncMeta();
+    });
+}
 
-        return apiPost({ password: pw, id: r['pageId'], note: text }).then((res) => {
-          if (!res || !res.ok) {
-            const msg = (res && res.error) ? res.error : '儲存失敗';
-            if (msg === '密碼錯誤' && !retry) {
-              pendingRows.delete(key);
-              render();
-              setStoredPw('');
-              return openPasswordDialog().then((next) => {
-                const j = indexOfKey(key);
-                if (next && j >= 0) return saveNote(j, text, true);
-              });
-            }
-            showToast('心得儲存失敗：' + msg);
-            return;
-          }
-          if (res.row) {
-            replaceRow(key, res.row);
-          } else {
-            const j = indexOfKey(key);
-            if (j >= 0) DATA[j] = Object.assign({}, DATA[j], { '心得筆記': text });
-          }
-          noteDrafts.delete(key);
-          setStats();
-          buildTagPills();
-          showToast('心得已儲存至 Notion');
-        }).catch((err) => {
-          showToast('心得儲存失敗：' + ((err && err.message) ? err.message : '無法連線'));
-        }).finally(() => {
+// ── 密碼與寫回 ──
+function getStoredPw(){
+  try { return localStorage.getItem(PW_KEY) || ''; } catch (err) { return ''; }
+}
+function setStoredPw(pw){
+  try {
+    if (pw) localStorage.setItem(PW_KEY, pw);
+    else localStorage.removeItem(PW_KEY);
+  } catch (err) {}
+}
+
+function apiPost(payload){
+  return fetch(API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(payload),
+    redirect: 'follow'
+  }).then((r) => {
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+  });
+}
+
+function closePassword(value){
+  $('pwOverlay').hidden = true;
+  $('pwInput').value = '';
+  $('pwError').hidden = true;
+  const resolve = pwResolver;
+  pwResolver = null;
+  const target = pwReturnFocus;
+  pwReturnFocus = null;
+  if (resolve) resolve(value);
+  if (target && target.isConnected){
+    setTimeout(() => {
+      const a = document.activeElement;
+      if (!a || a === document.body) target.focus({ preventScroll: true });
+    }, 0);
+  }
+}
+
+function openPasswordDialog(){
+  // 若已有對話框在等，沿用同一個（避免兩個寫回同時要密碼時互相覆蓋 resolver）
+  if (pwResolver){
+    const prev = pwResolver;
+    return new Promise((resolve) => {
+      pwResolver = (v) => { prev(v); resolve(v); };
+    });
+  }
+  return new Promise((resolve) => {
+    pwResolver = resolve;
+    const a = document.activeElement;
+    pwReturnFocus = (a && a !== document.body) ? a : null;
+    $('pwInput').value = '';
+    $('pwError').hidden = true;
+    $('pwError').textContent = '';
+    $('pwOverlay').hidden = false;
+    setTimeout(() => $('pwInput').focus(), 60);
+  });
+}
+
+function ensurePassword(){
+  const existing = getStoredPw();
+  if (existing) return Promise.resolve(existing);
+  return openPasswordDialog();
+}
+
+function submitPassword(){
+  const pw = $('pwInput').value;
+  if (!pw){
+    $('pwError').textContent = '請輸入密碼';
+    $('pwError').hidden = false;
+    return;
+  }
+  $('pwOk').disabled = true;
+  $('pwOk').textContent = '驗證中…';
+  apiPost({ password: pw, action: 'check' })
+    .then((res) => {
+      if (res && res.ok){
+        setStoredPw(pw);
+        closePassword(pw);
+        return;
+      }
+      const msg = (res && res.error) ? res.error : '密碼錯誤';
+      if (msg === '密碼錯誤') setStoredPw('');
+      $('pwError').textContent = msg;
+      $('pwError').hidden = false;
+    })
+    .catch((err) => {
+      $('pwError').textContent = (err && err.message) ? err.message : '無法驗證密碼';
+      $('pwError').hidden = false;
+    })
+    .finally(() => {
+      $('pwOk').disabled = false;
+      $('pwOk').textContent = '確認';
+    });
+}
+
+// 用伺服器回傳的列取代本地資料（保留 pageId，並蓋回尚未寫完的樂觀狀態）
+function replaceRow(key, row){
+  const i = indexOfKey(key);
+  if (i < 0 || !row) return;
+  const next = Object.assign({}, row);
+  if (!next['pageId'] && DATA[i]['pageId']) next['pageId'] = DATA[i]['pageId'];
+  const q = statusQueue.get(key);
+  if (q && q.count > 0) next['狀態'] = q.latest;
+  DATA[i] = next;
+}
+
+// ── 心得：等回應，成功/失敗都 toast ──
+function saveNote(key, text, retry){
+  const i0 = indexOfKey(key);
+  const r = DATA[i0];
+  if (!r || !r['pageId']){
+    showToast('這筆資料沒有 Notion 頁面 ID，無法更新');
+    return Promise.resolve();
+  }
+  if (pendingRows.has(key) && !retry) return Promise.resolve();
+
+  return ensurePassword().then((pw) => {
+    if (!pw) return;
+    pendingRows.add(key);
+    render();
+
+    return apiPost({ password: pw, id: r['pageId'], note: text }).then((res) => {
+      if (!res || !res.ok){
+        const msg = (res && res.error) ? res.error : '儲存失敗';
+        if (msg === '密碼錯誤' && !retry){
           pendingRows.delete(key);
           render();
-          persistCache();
-        });
-      });
-    }
-
-    // ── 狀態：樂觀更新 + 背景寫回 + 復原 ──
-    function writeStatus(key, status, retried) {
-      const i = indexOfKey(key);
-      if (i < 0) return Promise.reject(new Error('找不到這筆資料'));
-      const pageId = DATA[i]['pageId'];
-      const stored = getStoredPw();
-      return (stored ? Promise.resolve(stored) : openPasswordDialog())
-        .then((pw) => {
-          if (!pw) throw new Error('未輸入密碼');
-          return apiPost({ password: pw, id: pageId, status: status });
-        })
-        .then((res) => {
-          if (res && res.ok) return res.row || null;
-          const msg = (res && res.error) ? res.error : '儲存失敗';
-          if (msg === '密碼錯誤' && !retried) {
-            setStoredPw('');
-            return writeStatus(key, status, true); // 會重新跳出密碼視窗
-          }
-          throw new Error(msg);
-        });
-    }
-
-    function enqueueStatusWrite(key, status, rollbackTo) {
-      let q = statusQueue.get(key);
-      if (!q) {
-        q = { chain: Promise.resolve(), count: 0, latest: status };
-        statusQueue.set(key, q);
-      }
-      q.count += 1;
-      q.latest = status;
-      q.chain = q.chain
-        .then(() => writeStatus(key, status))
-        .then((row) => {
-          if (q.count === 1 && row) replaceRow(key, row);
-        }, (err) => {
-          const i = indexOfKey(key);
-          if (i >= 0 && DATA[i]['狀態'] === status) {
-            DATA[i] = Object.assign({}, DATA[i], { '狀態': rollbackTo });
-            q.latest = rollbackTo;
-          }
-          const msg = (err && err.message) ? err.message : '無法連線';
-          showToast(`狀態更新失敗，已還原為「${rollbackTo || '未設定'}」：${msg}`, { duration: 4000 });
-        })
-        .catch(() => {})
-        .then(() => {
-          q.count -= 1;
-          if (q.count === 0 && statusQueue.get(key) === q) statusQueue.delete(key);
-          refreshAfterLocalChange();
-          persistCache();
-        });
-    }
-
-    function statusToastText(prev, next) {
-      if (next === '已封存') return '已封存';
-      if (prev === '已封存') return next === '想試' ? '已取消封存' : `已取消封存並標記為「${next}」`;
-      return `已標記為「${next}」`;
-    }
-
-    // 試過了 / 已用在工作：展開卡片並聚焦心得欄
-    function openNoteFor(key) {
-      const card = cardByKey(key);
-      const ta = card && card.querySelector('textarea.note-area');
-      if (!ta) return;
-      ta.focus({ preventScroll: true });
-      if (isDesktop()) {
-        setTimeout(() => {
-          ta.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' });
-        }, 240); // 等展開動畫
-      }
-    }
-
-    function changeStatus(key, status, opts) {
-      const o = opts || {};
-      const i0 = indexOfKey(key);
-      const r0 = DATA[i0];
-      if (!r0 || !r0['pageId']) {
-        showToast('這筆資料沒有 Notion 頁面 ID，無法更新');
-        return Promise.resolve();
-      }
-      if ((r0['狀態'] || '') === status) return Promise.resolve();
-      if (pendingRows.has(key)) return Promise.resolve(); // 心得儲存中先不動狀態
-
-      return ensurePassword().then((pw) => {
-        if (!pw) return;
-        const i = indexOfKey(key);
-        if (i < 0) return;
-        const prev = DATA[i]['狀態'] || '';
-        if (prev === status) return;
-
-        DATA[i] = Object.assign({}, DATA[i], { '狀態': status });
-        if (status === '已封存') {
-          expandedKeys.delete(key);
-          if (pin && pin.key === key) pin = null; // 封存後照原本規則隱藏
-        }
-        const wantsNote = !o.isUndo && TRIED_SET.includes(status);
-        if (wantsNote) {
-          expandedKeys.add(key);
-          pin = { key, sig: filterSig() }; // 即使目前篩選是「想試」也先留在畫面上寫心得
-        }
-        refreshAfterLocalChange();
-        if (wantsNote) openNoteFor(key);
-
-        if (o.isUndo) {
-          showToast(`已復原為「${status || '未設定'}」`);
-        } else {
-          showToast(statusToastText(prev, status), {
-            duration: 5000,
-            actionLabel: '復原',
-            onAction: () => changeStatus(key, prev, { isUndo: true })
+          setStoredPw('');
+          return openPasswordDialog().then((next) => {
+            if (next && indexOfKey(key) >= 0) return saveNote(key, text, true);
           });
         }
-        enqueueStatusWrite(key, status, prev);
-      });
-    }
-
-    // ── 幫我挑一個 ──
-    function pickOne() {
-      const wants = [];
-      DATA.forEach((r, i) => { if (r['狀態'] === '想試') wants.push({ r, i }); });
-      if (!wants.length) {
-        showToast('目前沒有「想試」的項目可以挑');
+        showToast('心得儲存失敗：' + msg);
         return;
       }
-      const old = wants.filter((x) => {
-        const d = daysSince(x.r['收錄日期']);
-        return d !== null && d > 14;
-      });
-      const pool = old.length ? old : wants;
-      const chosen = pool[Math.floor(Math.random() * pool.length)];
-      const key = rowKey(chosen.r, chosen.i);
+      if (res.row){
+        replaceRow(key, res.row);
+      } else {
+        const j = indexOfKey(key);
+        if (j >= 0) DATA[j] = Object.assign({}, DATA[j], { '心得筆記': text });
+      }
+      noteDrafts.delete(key);
+      showToast('心得已儲存至 Notion');
+    }).catch((err) => {
+      showToast('心得儲存失敗：' + ((err && err.message) ? err.message : '無法連線'));
+    }).finally(() => {
+      pendingRows.delete(key);
+      render();
+      persistCache();
+    });
+  });
+}
+
+// ── 狀態：樂觀更新 + 背景寫回 + 復原 ──
+function writeStatus(key, status, retried){
+  const i = indexOfKey(key);
+  if (i < 0) return Promise.reject(new Error('找不到這筆資料'));
+  const pageId = DATA[i]['pageId'];
+  const stored = getStoredPw();
+  return (stored ? Promise.resolve(stored) : openPasswordDialog())
+    .then((pw) => {
+      if (!pw) throw new Error('未輸入密碼');
+      return apiPost({ password: pw, id: pageId, status: status });
+    })
+    .then((res) => {
+      if (res && res.ok) return res.row || null;
+      const msg = (res && res.error) ? res.error : '儲存失敗';
+      if (msg === '密碼錯誤' && !retried){
+        setStoredPw('');
+        return writeStatus(key, status, true); // 會重新跳出密碼視窗
+      }
+      throw new Error(msg);
+    });
+}
+
+function enqueueStatusWrite(key, status, rollbackTo){
+  let q = statusQueue.get(key);
+  if (!q){
+    q = { chain: Promise.resolve(), count: 0, latest: status };
+    statusQueue.set(key, q);
+  }
+  q.count += 1;
+  q.latest = status;
+  q.chain = q.chain
+    .then(() => writeStatus(key, status))
+    .then((row) => {
+      if (q.count === 1 && row) replaceRow(key, row);
+    }, (err) => {
+      const i = indexOfKey(key);
+      if (i >= 0 && DATA[i]['狀態'] === status){
+        DATA[i] = Object.assign({}, DATA[i], { '狀態': rollbackTo });
+        q.latest = rollbackTo;
+      }
+      const msg = (err && err.message) ? err.message : '無法連線';
+      showToast(`狀態更新失敗，已還原為「${rollbackTo || '未設定'}」：${msg}`, { duration: 4000 });
+    })
+    .catch(() => {})
+    .then(() => {
+      q.count -= 1;
+      if (q.count === 0 && statusQueue.get(key) === q) statusQueue.delete(key);
+      render();
+      persistCache();
+    });
+}
+
+function statusToastText(prev, next){
+  if (next === '已封存') return '已封存';
+  if (prev === '已封存') return next === '想試' ? '已取消封存' : `已取消封存並標記為「${next}」`;
+  return `已標記為「${next}」`;
+}
+
+// 試過了 / 已用在工作：展開卡片並聚焦心得欄
+function openNoteFor(key){
+  const card = cardByKey(key);
+  const ta = card && card.querySelector('textarea.note');
+  if (!ta) return;
+  ta.focus({ preventScroll: true });
+  ta.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' });
+}
+
+function changeStatus(key, status, opts){
+  const o = opts || {};
+  const i0 = indexOfKey(key);
+  const r0 = DATA[i0];
+  if (!r0 || !r0['pageId']){
+    showToast('這筆資料沒有 Notion 頁面 ID，無法更新');
+    return Promise.resolve();
+  }
+  if ((r0['狀態'] || '') === status) return Promise.resolve();
+  if (pendingRows.has(key)) return Promise.resolve(); // 心得儲存中先不動狀態
+
+  return ensurePassword().then((pw) => {
+    if (!pw) return;
+    const i = indexOfKey(key);
+    if (i < 0) return;
+    const prev = DATA[i]['狀態'] || '';
+    if (prev === status) return;
+
+    DATA[i] = Object.assign({}, DATA[i], { '狀態': status });
+    if (status === '已封存'){
+      expandedKeys.delete(key);
+      if (pin && pin.key === key) pin = null; // 封存後照原本規則隱藏
+    }
+    const wantsNote = !o.isUndo && TRIED_SET.includes(status);
+    if (wantsNote){
       expandedKeys.add(key);
-      pin = { key, sig: filterSig() };
-      render();
-      const card = cardByKey(key);
-      if (!card) return;
-      card.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' });
-      card.classList.remove('is-flash');
-      void card.offsetWidth; // 重新觸發動畫
-      card.classList.add('is-flash');
-      setTimeout(() => card.classList.remove('is-flash'), 1600);
-      const days = daysSince(chosen.r['收錄日期']);
-      showToast(days !== null && days > 14 ? `挑了一個放了 ${days} 天的，試試看吧` : '幫你挑好了，試試看吧');
+      pin = { key, sig: filterSig() }; // 即使在「待試」頁也先留在畫面上寫心得
     }
+    render();
+    if (wantsNote) openNoteFor(key);
 
-    // ── 主題 ──
-    const THEME_ORDER = ['system', 'light', 'dark'];
-    const THEME_LABEL = { system: '跟隨系統', light: '淺色', dark: '深色' };
-    const THEME_ICON = {
-      system: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17" /><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg>',
-      light: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
-      dark: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11z"/></svg>'
-    };
-    const darkMql = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
-
-    function getThemePref() {
-      try {
-        const t = localStorage.getItem(THEME_KEY);
-        return (t === 'light' || t === 'dark') ? t : 'system';
-      } catch (err) { return 'system'; }
-    }
-    function applyTheme(pref) {
-      const root = document.documentElement;
-      if (pref === 'system') root.removeAttribute('data-theme');
-      else root.setAttribute('data-theme', pref);
-      const dark = pref === 'dark' || (pref === 'system' && Boolean(darkMql && darkMql.matches));
-      $('metaThemeColor').setAttribute('content', dark ? '#101113' : '#F5F5F2');
-      $('metaColorScheme').setAttribute('content', pref === 'system' ? 'light dark' : pref);
-      const next = THEME_ORDER[(THEME_ORDER.indexOf(pref) + 1) % THEME_ORDER.length];
-      $('themeIcon').innerHTML = THEME_ICON[pref];
-      $('themeBtn').setAttribute('aria-label', `主題：${THEME_LABEL[pref]}（點擊切換為${THEME_LABEL[next]}）`);
-      $('themeBtn').title = `主題：${THEME_LABEL[pref]}`;
-    }
-    function cycleTheme() {
-      const cur = getThemePref();
-      const next = THEME_ORDER[(THEME_ORDER.indexOf(cur) + 1) % THEME_ORDER.length];
-      try { localStorage.setItem(THEME_KEY, next); } catch (err) {}
-      applyTheme(next);
-      showToast(`主題：${THEME_LABEL[next]}`);
-    }
-
-    // ── 排序 ──
-    function loadSortPref() {
-      try {
-        const s = localStorage.getItem(SORT_KEY);
-        return SORT_MODES.includes(s) ? s : 'default';
-      } catch (err) { return 'default'; }
-    }
-
-    // Event bindings
-    $('q').addEventListener('input', render);
-    $('clearQ').addEventListener('click', () => {
-      $('q').value = '';
-      $('q').focus();
-      render();
-    });
-    $('refreshBtn').addEventListener('click', () => loadData(true));
-    $('openFilterBtn').addEventListener('click', openFilterSheet);
-    $('filterClose').addEventListener('click', closeFilterSheet);
-    $('filterApply').addEventListener('click', closeFilterSheet);
-    $('filterOverlay').addEventListener('click', (e) => {
-      if (e.target.id === 'filterOverlay') closeFilterSheet();
-    });
-    $('filterReset').addEventListener('click', () => {
-      filterTag = '';
-      filterUse = '';
-      filterStatus = '';
-      showArchived = false;
-      buildTagPills();
-      render();
-    });
-
-    $('stats').addEventListener('click', (e) => {
-      const btn = e.target.closest('button[data-stat]');
-      if (!btn) return;
-      const which = btn.getAttribute('data-stat');
-      const archivedOnly = filterStatus === '已封存';
-      if (which === 'all') {
-        // 清除狀態篩選（若原本是「只看封存」，一併關掉顯示封存）
-        filterStatus = '';
-        if (archivedOnly) showArchived = false;
-      } else if (which === 'want') {
-        if (archivedOnly) showArchived = false;
-        filterStatus = filterStatus === '想試' ? '' : '想試';
-      } else if (which === 'tried') {
-        if (archivedOnly) showArchived = false;
-        filterStatus = filterStatus === TRIED_GROUP ? '' : TRIED_GROUP;
-      } else if (which === 'archived') {
-        // 切換「顯示封存並只看已封存」
-        if (archivedOnly && showArchived) {
-          filterStatus = '';
-          showArchived = false;
-        } else {
-          filterStatus = '已封存';
-          showArchived = true;
-        }
-      }
-      render();
-    });
-
-    function handleStatusClick(e) {
-      const btn = e.target.closest('button[data-status]');
-      if (!btn) return;
-      if (filterStatus === '已封存') showArchived = false;
-      filterStatus = btn.getAttribute('data-status') || '';
-      render();
-    }
-    $('statusStrip').addEventListener('click', handleStatusClick);
-    $('sheetStatusPills').addEventListener('click', handleStatusClick);
-
-    $('useSeg').addEventListener('click', (e) => {
-      const btn = e.target.closest('button[data-use]');
-      if (!btn) return;
-      filterUse = btn.getAttribute('data-use') || '';
-      render();
-    });
-
-    $('tagPills').addEventListener('click', (e) => {
-      const btn = e.target.closest('button[data-tag]');
-      if (!btn) return;
-      filterTag = btn.getAttribute('data-tag') || '';
-      buildTagPills();
-      render();
-    });
-
-    function toggleArchived() {
-      showArchived = !showArchived;
-      if (!showArchived && filterStatus === '已封存') filterStatus = '';
-      render();
-    }
-    $('showArchivedQuick').addEventListener('click', toggleArchived);
-    $('showArchivedSwitch').addEventListener('click', toggleArchived);
-
-    $('activeChips').addEventListener('click', (e) => {
-      if (e.target.id === 'resetChips') {
-        resetAllFilters();
-        return;
-      }
-      const chip = e.target.closest('button[data-clear]');
-      if (!chip) return;
-      const which = chip.getAttribute('data-clear');
-      if (which === 'status') {
-        if (filterStatus === '已封存') showArchived = false;
-        filterStatus = '';
-      }
-      if (which === 'use') filterUse = '';
-      if (which === 'tag') {
-        filterTag = '';
-        buildTagPills();
-      }
-      render();
-    });
-
-    document.addEventListener('input', (e) => {
-      const ta = e.target.closest('textarea[data-note-input]');
-      if (!ta) return;
-      const i = Number(ta.getAttribute('data-note-input'));
-      const r = DATA[i];
-      if (!r) return;
-      const key = rowKey(r, i);
-      const saved = String(r['心得筆記'] || '');
-      if (ta.value === saved) noteDrafts.delete(key);
-      else noteDrafts.set(key, ta.value);
-
-      const block = ta.closest('.detail-block');
-      if (block) {
-        const isDirty = ta.value !== saved;
-        const btn = block.querySelector('.note-save-btn');
-        const hint = block.querySelector('.note-hint');
-        if (btn) btn.classList.toggle('is-dirty', isDirty);
-        if (hint) hint.textContent = isDirty ? '尚未儲存變更' : '';
-      }
-    });
-
-    document.addEventListener('click', (e) => {
-      const quick = e.target.closest('[data-quick]');
-      if (quick) {
-        const i = Number(quick.getAttribute('data-i'));
-        if (DATA[i]) changeStatus(rowKey(DATA[i], i), quick.getAttribute('data-quick'));
-        return;
-      }
-      const setSt = e.target.closest('[data-set-status]');
-      if (setSt) {
-        const i = Number(setSt.getAttribute('data-i'));
-        if (DATA[i]) changeStatus(rowKey(DATA[i], i), setSt.getAttribute('data-set-status'));
-        return;
-      }
-      const noteSave = e.target.closest('[data-note-save]');
-      if (noteSave) {
-        const i = Number(noteSave.getAttribute('data-note-save'));
-        const ta = $('note-' + i);
-        saveNote(i, ta ? ta.value : '');
-        return;
-      }
-      const toggle = e.target.closest('[data-toggle]');
-      if (toggle) {
-        toggleExpand(Number(toggle.getAttribute('data-toggle')));
-        return;
-      }
-      const cardTap = e.target.closest('[data-card-tap]');
-      if (cardTap && !e.target.closest('button, a, input, textarea')) {
-        toggleExpand(Number(cardTap.getAttribute('data-card-tap')));
-        return;
-      }
-      if (e.target.id === 'retryBtn') {
-        loadData(false);
-        return;
-      }
-      if (e.target.id === 'clearFilters') {
-        resetAllFilters();
-        return;
-      }
-      if (e.target.id === 'revealArchived') {
-        showArchived = true;
-        render();
-      }
-    });
-
-    $('pwCancel').addEventListener('click', () => closePassword(''));
-    $('pwClose').addEventListener('click', () => closePassword(''));
-    $('pwOk').addEventListener('click', submitPassword);
-    $('pwOverlay').addEventListener('click', (e) => {
-      if (e.target.id === 'pwOverlay') closePassword('');
-    });
-    $('pwInput').addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') submitPassword();
-    });
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        if (!$('pwOverlay').hidden) closePassword('');
-        else if (!$('filterOverlay').hidden) closeFilterSheet();
-      }
-    });
-
-    // 主題
-    $('themeBtn').addEventListener('click', cycleTheme);
-    if (darkMql) {
-      const onSystemTheme = () => { if (getThemePref() === 'system') applyTheme('system'); };
-      if (darkMql.addEventListener) darkMql.addEventListener('change', onSystemTheme);
-      else if (darkMql.addListener) darkMql.addListener(onSystemTheme);
-    }
-    applyTheme(getThemePref());
-
-    // 排序 + 幫我挑一個
-    sortMode = loadSortPref();
-    $('sortSel').value = sortMode;
-    $('sortSel').addEventListener('change', () => {
-      sortMode = SORT_MODES.includes($('sortSel').value) ? $('sortSel').value : 'default';
-      try { localStorage.setItem(SORT_KEY, sortMode); } catch (err) {}
-      render();
-    });
-    $('pickBtn').addEventListener('click', pickOne);
-
-    // 恢復連線時自動重抓
-    window.addEventListener('online', () => loadData(false));
-
-    // 開頁：有快取先秒開，背景再抓最新
-    (function boot() {
-      const cached = readCache();
-      if (cached) {
-        DATA = cached.data;
-        lastSyncTs = Number(cached.ts) || 0;
-        dataReady = true;
-        setStats();
-        buildTagPills();
-        render();
-        updateSyncMeta();
-      }
-      loadData(false);
-    })();
-
-    // PWA：註冊 service worker（失敗一律靜默）
-    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
-      window.addEventListener('load', () => {
-        try {
-          navigator.serviceWorker.register('sw.js').catch(() => {});
-        } catch (err) {}
+    if (o.isUndo){
+      showToast(`已復原為「${status || '未設定'}」`);
+    } else {
+      showToast(statusToastText(prev, status), {
+        duration: 5000,
+        actionLabel: '復原',
+        onAction: () => changeStatus(key, prev, { isUndo: true })
       });
     }
-  </script>
+    enqueueStatusWrite(key, status, prev);
+  });
+}
+
+// ── 主題 ──
+const THEME_ORDER = ['system', 'light', 'dark'];
+const THEME_LABEL = { system: '跟隨系統', light: '淺色', dark: '深色' };
+const THEME_ICON = {
+  system: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17" /><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg>',
+  light: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+  dark: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11z"/></svg>'
+};
+const darkMql = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+
+function getThemePref(){
+  try {
+    const t = localStorage.getItem(THEME_KEY);
+    return (t === 'light' || t === 'dark') ? t : 'system';
+  } catch (err) { return 'system'; }
+}
+function applyTheme(pref){
+  const root = document.documentElement;
+  if (pref === 'system') root.removeAttribute('data-theme');
+  else root.setAttribute('data-theme', pref);
+  const dark = pref === 'dark' || (pref === 'system' && Boolean(darkMql && darkMql.matches));
+  $('metaThemeColor').setAttribute('content', dark ? '#101113' : '#F5F5F2');
+  $('metaColorScheme').setAttribute('content', pref === 'system' ? 'light dark' : pref);
+  const next = THEME_ORDER[(THEME_ORDER.indexOf(pref) + 1) % THEME_ORDER.length];
+  $('themeIcon').innerHTML = THEME_ICON[pref];
+  $('themeBtn').setAttribute('aria-label', `主題：${THEME_LABEL[pref]}（點擊切換為${THEME_LABEL[next]}）`);
+  $('themeBtn').title = `主題：${THEME_LABEL[pref]}`;
+}
+function cycleTheme(){
+  const cur = getThemePref();
+  const next = THEME_ORDER[(THEME_ORDER.indexOf(cur) + 1) % THEME_ORDER.length];
+  try { localStorage.setItem(THEME_KEY, next); } catch (err) {}
+  applyTheme(next);
+  showToast(`主題：${THEME_LABEL[next]}`);
+}
+
+// ── 事件 ──
+$('tabWant').onclick = () => { view='want'; pin = null; syncTabs(); };
+$('tabAll').onclick = () => { view='all'; pin = null; syncTabs(); };
+$('q').addEventListener('input', (e)=>{ query = e.target.value.trim(); render(); });
+
+document.addEventListener('input', (e) => {
+  const ta = e.target.closest && e.target.closest('textarea[data-note]');
+  if (!ta) return;
+  const key = ta.getAttribute('data-note');
+  const i = indexOfKey(key);
+  if (i < 0) return;
+  const saved = String(DATA[i]['心得筆記'] || '');
+  const dirty = ta.value !== saved;
+  if (dirty) noteDrafts.set(key, ta.value); else noteDrafts.delete(key);
+  const row = ta.nextElementSibling;
+  if (row){
+    const btn = row.querySelector('.note-save');
+    const hint = row.querySelector('.note-hint');
+    if (btn) btn.classList.toggle('is-dirty', dirty);
+    if (hint) hint.textContent = dirty ? '尚未儲存變更' : '';
+  }
+});
+
+document.addEventListener('click', (e)=>{
+  if (e.target.id === 'retryBtn'){ loadData(); return; }
+  const setSt = e.target.closest('[data-set-status]');
+  if (setSt){
+    changeStatus(setSt.getAttribute('data-key'), setSt.getAttribute('data-set-status'));
+    return;
+  }
+  const noteSave = e.target.closest('[data-note-save]');
+  if (noteSave){
+    const key = noteSave.getAttribute('data-note-save');
+    const card = cardByKey(key);
+    const ta = card && card.querySelector('textarea.note');
+    saveNote(key, ta ? ta.value : '');
+    return;
+  }
+  const open = e.target.closest('[data-open]');
+  if(open && !e.target.closest('button, a, textarea')){
+    const key = open.getAttribute('data-open');
+    const det = open.closest('.card').querySelector('.detail');
+    if (!det) return;
+    det.hidden = !det.hidden;
+    if (det.hidden) expandedKeys.delete(key); else expandedKeys.add(key);
+  }
+});
+
+$('pwCancel').addEventListener('click', () => closePassword(''));
+$('pwOk').addEventListener('click', submitPassword);
+$('pwOverlay').addEventListener('click', (e) => { if (e.target.id === 'pwOverlay') closePassword(''); });
+$('pwInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') submitPassword(); });
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !$('pwOverlay').hidden) closePassword('');
+});
+
+// 主題
+$('themeBtn').addEventListener('click', cycleTheme);
+if (darkMql){
+  const onSystemTheme = () => { if (getThemePref() === 'system') applyTheme('system'); };
+  if (darkMql.addEventListener) darkMql.addEventListener('change', onSystemTheme);
+  else if (darkMql.addListener) darkMql.addListener(onSystemTheme);
+}
+applyTheme(getThemePref());
+
+// 恢復連線時自動重抓；斷線時顯示離線
+window.addEventListener('online', () => loadData());
+window.addEventListener('offline', () => { if (dataReady){ isOffline = true; updateSyncMeta(); } });
+
+// 開頁：有快取先畫，背景再抓最新
+(function boot(){
+  const cached = readCache();
+  if (cached){
+    DATA = cached.data;
+    lastSyncTs = Number(cached.ts) || 0;
+    dataReady = true;
+    fromCache = true;
+    render();
+  }
+  loadData();
+})();
+
+// PWA：註冊 service worker（失敗一律靜默）
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
+  window.addEventListener('load', () => {
+    try {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    } catch (err) {}
+  });
+}
+</script>
 </body>
 </html>
