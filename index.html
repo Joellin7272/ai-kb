@@ -72,11 +72,19 @@
   .hero-line{ color:var(--muted); font-size:14px; margin-bottom:10px; }
   .hero-meta{ font-size:13px; color:var(--accent); font-weight:600; }
 
-  .tabs{ display:flex; background:var(--surface); border:1px solid var(--border);
-    border-radius:999px; padding:4px; margin-bottom:16px; }
+  .tabs-row{ display:flex; align-items:center; gap:8px; margin-bottom:16px; }
+  .tabs{ flex:1; min-width:0; display:flex; background:var(--surface); border:1px solid var(--border);
+    border-radius:999px; padding:4px; }
   .tabs button{ flex:1; border:0; background:transparent; color:var(--muted);
     font-size:15px; font-weight:600; padding:8px 0; border-radius:999px; cursor:pointer; font-family:inherit; }
   .tabs button.is-on{ background:var(--accent); color:var(--on-accent); }
+  .sort-btn{ flex:0 0 auto; display:inline-flex; align-items:center; gap:4px;
+    border:1px solid var(--border); background:var(--surface); color:var(--muted);
+    font-family:inherit; font-size:13px; font-weight:600; line-height:1;
+    padding:9px 12px; border-radius:999px; cursor:pointer; white-space:nowrap; }
+  .sort-btn .sort-ico{ color:var(--want); font-size:12px; }
+  .sort-btn:hover{ border-color:var(--want); color:var(--text); }
+  .sort-btn[hidden]{ display:none; }
 
   .search{ width:100%; border:1px solid var(--border); background:var(--surface); color:var(--text);
     border-radius:12px; padding:11px 14px; font-size:15px; margin-bottom:16px; font-family:inherit; }
@@ -168,10 +176,13 @@
 
   <section class="hero" id="hero" hidden></section>
 
-  <nav class="tabs" aria-label="檢視">
-    <button type="button" id="tabWant" class="is-on">待試</button>
-    <button type="button" id="tabAll">全部資料庫</button>
-  </nav>
+  <div class="tabs-row">
+    <nav class="tabs" aria-label="檢視">
+      <button type="button" id="tabWant" class="is-on">待試</button>
+      <button type="button" id="tabAll">全部資料庫</button>
+    </nav>
+    <button type="button" class="sort-btn" id="sortBtn" aria-label="切換待試清單排序"><span class="sort-ico" aria-hidden="true">↓</span>最新在前</button>
+  </div>
 
   <input class="search" id="q" type="search" placeholder="搜尋標題、摘要、標籤…" hidden>
 
@@ -198,6 +209,7 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbzuutoTIaHlChYmNWFe9umW
 const PW_KEY = 'kbEditPw';
 const THEME_KEY = 'kbTheme';
 const CACHE_KEY = 'kbCacheV1';
+const SORT_KEY = 'kbWantSort';
 const STATUS_OPTS = ['想試', '試過了', '已用在工作', '不適合'];
 const TRIED_SET = ['試過了', '已用在工作'];
 const DAY_MS = 86400000;
@@ -205,6 +217,7 @@ const DAY_MS = 86400000;
 let DATA = [];
 let view = 'want';
 let query = '';
+let wantSort = readWantSort();
 let dataReady = false;     // 已有資料（快取或網路）可顯示
 let lastSyncTs = 0;        // 最近一次成功同步的時間
 let isOffline = false;     // 最近一次抓取失敗、正在顯示快取
@@ -272,7 +285,13 @@ function sortByDate(rows, dir){
     })
     .map((m) => m.r);
 }
-const wantRows = () => sortByDate(DATA.filter((r) => statusOf(r) === '想試'), 1);
+function readWantSort(){
+  try {
+    const s = localStorage.getItem(SORT_KEY);
+    return (s === 'old' || s === 'new') ? s : 'new';
+  } catch (err) { return 'new'; }
+}
+const wantRows = () => sortByDate(DATA.filter((r) => statusOf(r) === '想試'), wantSort === 'old' ? 1 : -1);
 
 // ── Toast（opts: { duration, actionLabel, onAction }）──
 function hideToast(){
@@ -304,7 +323,7 @@ function renderHero(){
   const hero = $('hero');
   if (!dataReady){ hero.hidden = true; return; }
   hero.hidden = false;
-  const wants = wantRows();
+  const wants = sortByDate(DATA.filter((r) => statusOf(r) === '想試'), 1);
   if(!wants.length){ hero.innerHTML = '<div class="hero-lbl">今天試這個</div><div class="hero-title">待試清單清空了</div>'; hero.onclick=null; return; }
   const r = wants[0];
   const key = rowKey(r, DATA.indexOf(r));
@@ -430,12 +449,23 @@ function renderError(msg){
     <button type="button" class="retry-btn" id="retryBtn">再試一次</button></div>`;
 }
 
+function syncSortBtn(){
+  const btn = $('sortBtn');
+  const isOld = wantSort === 'old';
+  btn.hidden = view !== 'want';
+  btn.innerHTML = `<span class="sort-ico" aria-hidden="true">${isOld ? '↑' : '↓'}</span>${isOld ? '最舊在前' : '最新在前'}`;
+  const label = isOld ? '目前：最舊在前（點擊切換為最新在前）' : '目前：最新在前（點擊切換為最舊在前）';
+  btn.setAttribute('aria-label', label);
+  btn.title = label;
+}
+
 function syncTabs(){
   $('tabWant').classList.toggle('is-on', view==='want');
   $('tabAll').classList.toggle('is-on', view==='all');
   $('tabWant').setAttribute('aria-pressed', view==='want');
   $('tabAll').setAttribute('aria-pressed', view==='all');
   $('q').hidden = view!=='all';
+  syncSortBtn();
   render();
 }
 
@@ -818,6 +848,13 @@ function cycleTheme(){
 // ── 事件 ──
 $('tabWant').onclick = () => { view='want'; pin = null; syncTabs(); };
 $('tabAll').onclick = () => { view='all'; pin = null; syncTabs(); };
+$('sortBtn').onclick = () => {
+  wantSort = wantSort === 'new' ? 'old' : 'new';
+  try { localStorage.setItem(SORT_KEY, wantSort); } catch (err) {}
+  syncSortBtn();
+  render();
+};
+syncSortBtn();
 $('q').addEventListener('input', (e)=>{ query = e.target.value.trim(); render(); });
 
 document.addEventListener('input', (e) => {
