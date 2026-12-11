@@ -2,7 +2,7 @@
  * - 只快取本站的 index 本體、manifest 與圖示（cache-first + 背景更新）
  * - Apps Script API（script.google.com / *.googleusercontent.com）與其他外部請求一律走網路，不攔截、不快取
  */
-const CACHE_NAME = 'kb-shell-v6';
+const CACHE_NAME = 'kb-shell-v7';
 const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 const API_HOSTS = ['script.google.com', 'script.googleusercontent.com'];
 

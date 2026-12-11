@@ -125,6 +125,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .sig.old{color:var(--ink);background:linear-gradient(transparent 58%,var(--hl) 58%)}
 .sig.done{color:var(--accent)}
 .tag{font-size:12.5px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:1px 9px;white-space:nowrap}
+.nlink{display:inline-flex;align-items:center;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:999px;color:var(--accent);font-size:13.5px;font-weight:700;text-decoration:none;white-space:nowrap}
+.nlink:hover{border-color:var(--accent)}
+.btn-line{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+.c-ref{font-size:12.5px;font-weight:700;color:var(--accent);background:var(--soft);border-radius:999px;padding:1px 9px;white-space:nowrap}
 .try{border:0;background:var(--accent);color:var(--on-accent);font-weight:700;font-size:14px;min-height:40px;padding:0 16px;border-radius:999px;cursor:pointer}
 .card.is-done{border-left:5px solid var(--hl)}
 .card.is-dim{opacity:.72}
@@ -208,6 +212,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
       <nav class="tabs" aria-label="檢視">
         <button type="button" id="tabWant" class="on">待試<span class="n" id="nWant"></span></button>
         <button type="button" id="tabDone">已實踐<span class="n" id="nDone"></span></button>
+        <button type="button" id="tabRef">參考<span class="n" id="nRef"></span></button>
         <button type="button" id="tabAll">全部<span class="n" id="nAll"></span></button>
       </nav>
       <button type="button" class="chip" id="sortBtn"></button>
@@ -296,9 +301,14 @@ const F = {
   }
 };
 const statusOf = (r) => r['狀態'] || '想試';
+// 條目類型：參考型只放「參考」分頁；沒有這個欄位或空白時一律當試用型
+const isRef = (r) => String(r['條目類型'] || '').trim() === '參考型';
+// Notion 頁面連結：pageId 去掉連字號
+const notionUrl = (r) => { const id = String(r['pageId'] || '').replace(/-/g, ''); return /^[0-9a-f]{32}$/i.test(id) ? 'https://www.notion.so/' + id : ''; };
 function groupOf(r){
   const s = statusOf(r);
   if (s === '已封存') return 'arch';
+  if (isRef(r)) return 'ref';
   if (s === '不適合') return 'nofit';
   if (TRIED_RAW.includes(s)) return 'tried';
   return 'want';
@@ -355,6 +365,7 @@ const passUse = (r) => !useFilter || F.use(r) === useFilter || F.use(r) === '兩
 const passQuery = (r) => !query || Object.values(r).join(' ').toLowerCase().includes(query.toLowerCase());
 const wantRows = () => sortByDate(DATA.filter((r) => groupOf(r) === 'want'), wantSort === 'old' ? 1 : -1);
 const doneRows = () => sortByDate(DATA.filter((r) => groupOf(r) === 'tried'), -1, (r) => F.tried(r) || F.date(r));
+const refRows = () => sortByDate(DATA.filter((r) => groupOf(r) === 'ref'), -1);
 
 // ── 今天這一筆：同一天固定，按「換一筆」才換；以放最久的為起點輪替 ──
 function readPick(){ try { return JSON.parse(localStorage.getItem(PICK_KEY) || 'null') || {}; } catch (e) { return {}; } }
@@ -416,7 +427,7 @@ function renderToday(){
     </div>`;
 }
 function renderTrack(){
-  const rows = activeRows().slice().sort((a, b) => F.num(a).localeCompare(F.num(b)) || DATA.indexOf(a) - DATA.indexOf(b));
+  const rows = activeRows().filter((r) => groupOf(r) !== 'ref').sort((a, b) => F.num(a).localeCompare(F.num(b)) || DATA.indexOf(a) - DATA.indexOf(b));
   const tried = rows.filter((r) => groupOf(r) === 'tried');
   const week = tried.filter((r) => { const d = daysSince(F.tried(r)); return d !== null && d < 7; }).length;
   const pick = pickRow();
@@ -444,6 +455,7 @@ function signalOf(r){
   const g = groupOf(r), s = statusOf(r);
   if (g === 'arch') return { t: '已封存', c: '' };
   if (g === 'nofit') return { t: '不適合', c: '' };
+  if (g === 'ref'){ const d = daysSince(F.date(r)); return { t: d !== null ? `${d} 天前收進來` : '參考', c: '' }; }
   if (g === 'tried') return { t: (s === '已用在工作' ? '已用在工作' : '試過') + (F.tried(r) ? ` · ${F.tried(r)}` : ''), c: 'done' };
   const d = daysSince(F.date(r));
   return (d !== null && d > 7) ? { t: `放了 ${d} 天`, c: 'old' } : { t: d !== null ? `${d} 天前收進來` : '想試', c: '' };
@@ -451,15 +463,19 @@ function signalOf(r){
 function cardHtml(r){
   const k = esc(keyOf(r)), g = groupOf(r), sig = signalOf(r);
   const note = F.note(r).trim();
+  const nurl = notionUrl(r);
   const body = g === 'tried' && note
     ? `<div class="c-step"><b>心得</b>${esc(note.length > 80 ? note.slice(0, 78) + '…' : note)}</div>`
-    : (firstStep(r) ? `<div class="c-step"><b>第一步</b>${esc(firstStep(r))}</div>` : '');
+    : (firstStep(r) ? `<div class="c-step"><b>${g === 'ref' ? '用法' : '第一步'}</b>${esc(firstStep(r))}</div>` : '');
   return `<article class="card${g === 'tried' ? ' is-done' : ''}${g === 'nofit' || g === 'arch' ? ' is-dim' : ''}" data-open="${k}">
     <div class="c-head">${F.num(r) ? `<span class="c-num">${esc(F.num(r))}</span>` : ''}<h3 class="c-title">${esc(F.title(r))}</h3></div>
     <p class="c-line">${esc(oneLiner(r))}</p>
     ${body}
     <div class="c-foot"><span class="sig ${sig.c}">${esc(sig.t)}</span>
+      ${g === 'ref' ? '<span class="c-ref">參考</span>' : ''}
       ${F.use(r) ? `<span class="tag">${esc(F.use(r))}</span>` : ''}
+      ${g === 'ref' && F.link(r) ? `<a class="nlink" href="${esc(F.link(r))}" target="_blank" rel="noopener">原始來源 ↗</a>` : ''}
+      ${nurl ? `<a class="nlink" href="${esc(nurl)}" target="_blank" rel="noopener">看 Notion 整理 ↗</a>` : ''}
       ${g === 'want' && !pendingRows.has(keyOf(r)) ? `<button type="button" class="try" data-set-status="試過了" data-key="${k}">試過了</button>` : ''}
     </div>
   </article>`;
@@ -468,6 +484,7 @@ function visibleRows(){
   let rows;
   if (view === 'want') rows = wantRows();
   else if (view === 'done') rows = doneRows();
+  else if (view === 'ref') rows = refRows();
   else rows = sortByDate(DATA.slice(), -1);
   return rows.filter((r) => passUse(r) && passQuery(r));
 }
@@ -475,6 +492,7 @@ function emptyText(){
   if (query) return '找不到符合的條目，換個關鍵字試試。';
   if (view === 'done') return '還沒有實踐紀錄。從上面那一筆開始，試完按「我試過了」寫一句心得，就會出現在這裡。';
   if (view === 'want') return '這裡的待試都清空了。';
+  if (view === 'ref') return '還沒有參考型條目。在 Notion 把「條目類型」設成參考型，就會出現在這裡。';
   return '這裡沒有東西';
 }
 
@@ -485,6 +503,7 @@ function render(){
   const active = activeRows();
   $('nWant').textContent = active.filter((r) => groupOf(r) === 'want').length;
   $('nDone').textContent = active.filter((r) => groupOf(r) === 'tried').length;
+  $('nRef').textContent = active.filter((r) => groupOf(r) === 'ref').length;
   $('nAll').textContent = DATA.length;
   const rows = visibleRows();
   $('list').innerHTML = rows.length ? rows.map(cardHtml).join('') : `<div class="empty">${esc(emptyText())}</div>`;
@@ -497,7 +516,7 @@ function renderError(msg){
   $('list').innerHTML = `<div class="empty">資料讀取失敗<br><small>${esc(msg)}</small><br><button type="button" class="try retry" id="retryBtn">再試一次</button></div>`;
 }
 function syncControls(){
-  for (const [id, v] of [['tabWant', 'want'], ['tabDone', 'done'], ['tabAll', 'all']]){
+  for (const [id, v] of [['tabWant', 'want'], ['tabDone', 'done'], ['tabRef', 'ref'], ['tabAll', 'all']]){
     $(id).classList.toggle('on', view === v);
     $(id).setAttribute('aria-pressed', String(view === v));
   }
@@ -517,6 +536,7 @@ function renderSheet(){
   const r = rowByKey(openKey);
   if (!r){ closeSheet(); return; }
   const key = openKey, k = esc(key), st = pillOf(statusOf(r)), busy = pendingRows.has(key);
+  const ref = groupOf(r) === 'ref', nurl = notionUrl(r);
   const a = document.activeElement;
   let f = null;
   if (a && a.id === 'noteInput') f = { s: a.selectionStart, e: a.selectionEnd };
@@ -524,13 +544,13 @@ function renderSheet(){
   const note = noteDrafts.has(key) ? noteDrafts.get(key) : saved;
   const dirty = note !== saved;
   const steps = stepsOf(r);
-  const meta = [F.num(r), F.use(r), F.date(r) ? '收錄 ' + F.date(r) : ''].filter(Boolean).join(' · ');
+  const meta = [F.num(r), ref ? '參考' : '', F.use(r), F.date(r) ? '收錄 ' + F.date(r) : ''].filter(Boolean).join(' · ');
   const src = [F.tags(r).join('、'), r['來源平台'], r['作者']].filter(Boolean).join(' · ');
   $('sheet').innerHTML = `<div class="s-top"><span class="meta">${esc(meta)}</span><button type="button" class="close" id="closeSheet" aria-label="關閉">×</button></div>
     <h2 class="s-title" id="sTitle">${esc(F.title(r))}</h2>
-    <div class="s-src">${F.link(r) ? `<a class="btn src" href="${esc(F.link(r))}" target="_blank" rel="noopener">開啟原始來源 ↗</a>` : ''}</div>
+    <div class="s-src">${F.link(r) ? `<a class="btn src" href="${esc(F.link(r))}" target="_blank" rel="noopener">開啟原始來源 ↗</a>` : ''}${nurl ? `<a class="btn btn-line" href="${esc(nurl)}" target="_blank" rel="noopener">看 Notion 整理 ↗</a>` : ''}</div>
     ${steps.length ? `<div class="h">怎麼運用</div>${steps.length > 1 ? `<ol class="steps">${steps.map((s) => `<li><span>${esc(s)}</span></li>`).join('')}</ol>` : `<p class="txt">${esc(steps[0])}</p>`}` : ''}
-    <div class="h">試完寫一句</div>
+    ${ref ? (saved.trim() ? `<div class="h">筆記</div><p class="txt">${esc(saved)}</p>` : '') : `<div class="h">試完寫一句</div>
     <div class="note-box">
       <div class="prompts">${PROMPTS.map((p) => `<button type="button" data-prompt="${esc(p)}">${esc(p)}</button>`).join('')}</div>
       <textarea class="note" id="noteInput" placeholder="試完在這裡寫一句，哪怕只有半句也好。" aria-label="心得筆記">${esc(note)}</textarea>
@@ -538,7 +558,7 @@ function renderSheet(){
         <button type="button" class="save${dirty ? ' dirty' : ''}" id="noteSave" ${busy ? 'disabled' : ''}>${busy ? '儲存中…' : '儲存心得'}</button></div>
     </div>
     <div class="h">狀態</div>
-    <div class="pills" role="group" aria-label="狀態">${STATUS_OPTS.map((s) => `<button type="button" class="pill${st === s ? ' on' : ''}" data-set-status="${esc(s)}" data-key="${k}" aria-pressed="${st === s}" ${busy ? 'disabled' : ''}>${esc(s)}</button>`).join('')}</div>
+    <div class="pills" role="group" aria-label="狀態">${STATUS_OPTS.map((s) => `<button type="button" class="pill${st === s ? ' on' : ''}" data-set-status="${esc(s)}" data-key="${k}" aria-pressed="${st === s}" ${busy ? 'disabled' : ''}>${esc(s)}</button>`).join('')}</div>`}
     ${F.summary(r) ? `<div class="h">重點摘要</div><p class="txt">${esc(F.summary(r))}</p>` : ''}
     ${F.caution(r) ? `<div class="h">注意事項</div><p class="txt mute">${esc(F.caution(r))}</p>` : ''}
     ${src ? `<div class="h">來源</div><p class="txt mute">${esc(src)}</p>` : ''}
@@ -786,6 +806,7 @@ function cycleTheme(){
 // ── 事件 ──
 $('tabWant').onclick = () => { view = 'want'; syncControls(); };
 $('tabDone').onclick = () => { view = 'done'; syncControls(); };
+$('tabRef').onclick = () => { view = 'ref'; syncControls(); };
 $('tabAll').onclick = () => { view = 'all'; syncControls(); };
 $('sortBtn').onclick = () => { wantSort = wantSort === 'new' ? 'old' : 'new'; writeLS(SORT_KEY, wantSort); syncControls(); };
 $('useChips').addEventListener('click', (e) => {
